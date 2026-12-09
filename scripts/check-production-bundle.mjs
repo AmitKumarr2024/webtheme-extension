@@ -6,6 +6,7 @@ const bundlePaths = [
   resolve(process.cwd(), "dist/popup.js"),
   resolve(process.cwd(), "dist/options.js"),
   resolve(process.cwd(), "dist/background.js"),
+  resolve(process.cwd(), "dist/content.js"),
 ];
 
 for (const name of await readdir(assetsDir)) {
@@ -14,13 +15,20 @@ for (const name of await readdir(assetsDir)) {
   }
 }
 
+const forbiddenMarkers = [
+  "WEBPAGE_BULB_DEV_PLAN_SWITCH",
+  "WEBPAGE_BULB_APPLY_PERF_MS",
+];
+
 for (const bundlePath of bundlePaths) {
   const source = await readFile(bundlePath, "utf8");
-  if (source.includes("WEBPAGE_BULB_DEV_PLAN_SWITCH")) {
-    throw new Error(
-      `Development plan switch leaked into production bundle: ${bundlePath}`,
-    );
+  for (const marker of forbiddenMarkers) {
+    if (source.includes(marker)) {
+      throw new Error(
+        `Development-only code leaked into production: ${marker}`,
+      );
+    }
   }
 }
 
-console.log("Production bundles do not contain the development plan switch.");
+console.log("Production bundles do not contain development-only code.");

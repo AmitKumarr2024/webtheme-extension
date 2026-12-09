@@ -154,6 +154,11 @@ body {
   white-space: nowrap;
 }
 
+.site-row__access {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 .site-row .mode-selector__option {
   gap: 4px;
   font-size: 10px;

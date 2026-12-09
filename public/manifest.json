@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "description": "__MSG_extensionDescription__",
   "permissions": ["storage", "activeTab", "commands", "scripting"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_popup": "popup/index.html"
   },

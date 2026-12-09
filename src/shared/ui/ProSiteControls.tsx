@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { UPGRADE_URL } from "@shared/constants";
 import { t } from "@shared/i18n";
 import { canUse, THEME_PRESETS, validateCustomCss } from "@shared/entitlement";
+import { requestSiteStyleAccess } from "@shared/site-permissions";
 import { RangeControl } from "./RangeControl";
 import type { ThemeConfig, SiteSettings } from "@shared/types";
 import type { Plan } from "@shared/entitlement";
@@ -37,11 +38,11 @@ export function ProSiteControls({
   function applyPreset(id: string): void {
     const preset = THEME_PRESETS.find((candidate) => candidate.id === id);
     if (!preset) {
-      void onSave({ presetId: undefined });
+      void saveSiteChanges({ presetId: undefined });
       return;
     }
 
-    void onSave({
+    void saveSiteChanges({
       presetId: preset.id,
       mode: preset.config.mode,
       brightness: preset.config.brightness,
@@ -56,10 +57,39 @@ export function ProSiteControls({
     try {
       const customCss = validateCustomCss(cssDraft);
       setCssError("");
-      await onSave({ customCss, customCssEnabled: true });
+      await saveSiteChanges({ customCss, customCssEnabled: true });
     } catch {
       setCssError(t("customCssInvalid"));
     }
+  }
+
+  async function saveSiteChanges(
+    changes: Partial<SiteSettings>,
+  ): Promise<boolean> {
+    const customCss = changes.customCss ?? site.customCss;
+    const customCssEnabled =
+      changes.customCssEnabled ?? site.customCssEnabled !== false;
+    const needsStyleAccess =
+      (customCssEnabled && Boolean(customCss?.trim())) ||
+      Boolean(changes.backgroundColor) ||
+      Boolean(changes.textColor) ||
+      Boolean(changes.presetId);
+
+    if (needsStyleAccess) {
+      try {
+        const granted = await requestSiteStyleAccess(hostname);
+        if (!granted) {
+          setCssError(t("siteStylePermissionRequired"));
+          return false;
+        }
+      } catch {
+        setCssError(t("siteStylePermissionFailed"));
+        return false;
+      }
+    }
+
+    setCssError("");
+    return onSave(changes);
   }
 
   function openUpgrade(): void {
@@ -114,7 +144,9 @@ export function ProSiteControls({
               aria-label={t("backgroundColor")}
               className="pro-color"
               onChange={(event) =>
-                void onSave({ backgroundColor: event.currentTarget.value })
+                void saveSiteChanges({
+                  backgroundColor: event.currentTarget.value,
+                })
               }
               type="color"
               value={config.backgroundColor ?? "#ffffff"}
@@ -126,7 +158,7 @@ export function ProSiteControls({
               aria-label={t("textColor")}
               className="pro-color"
               onChange={(event) =>
-                void onSave({ textColor: event.currentTarget.value })
+                void saveSiteChanges({ textColor: event.currentTarget.value })
               }
               type="color"
               value={config.textColor ?? "#171a2b"}
@@ -142,6 +174,7 @@ export function ProSiteControls({
             <span>{t("customCss")}</span>
           </label>
           <p className="pro-note">{t("customCssDescription")}</p>
+          <p className="pro-note">{t("siteStylePermissionHint")}</p>
           <textarea
             aria-describedby="custom-css-size"
             className="ui-field pro-css__editor"
@@ -157,9 +190,11 @@ export function ProSiteControls({
             <label className="pro-css__toggle">
               <input
                 checked={site.customCssEnabled !== false}
-                onChange={(event) =>
-                  void onSave({ customCssEnabled: event.currentTarget.checked })
-                }
+                onChange={(event) => {
+                  void saveSiteChanges({
+                    customCssEnabled: event.currentTarget.checked,
+                  });
+                }}
                 type="checkbox"
               />
               {t("customCssEnabled")}

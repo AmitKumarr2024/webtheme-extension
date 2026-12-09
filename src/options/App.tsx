@@ -6,6 +6,7 @@ import { createDefaultSettings } from "@shared/storage";
 import { ModeSelector } from "@shared/ui/ModeSelector";
 import { Switch } from "@shared/ui/Switch";
 import { useSettings } from "@shared/ui/useSettings";
+import { requestSiteStyleAccess } from "@shared/site-permissions";
 import { ImportExportPanel } from "./components/ImportExportPanel";
 import { PlanCard } from "./components/PlanCard";
 import { SavedSites } from "./components/SavedSites";
@@ -73,6 +74,19 @@ export default function App() {
 
   async function importSettings(imported: SettingsData): Promise<boolean> {
     return commit(imported);
+  }
+
+  async function requestSavedSiteStyleAccess(hostname: string): Promise<void> {
+    try {
+      const granted = await requestSiteStyleAccess(hostname);
+      setAnnouncement(
+        granted
+          ? t("siteStylePermissionGranted", hostname)
+          : t("siteStylePermissionDenied"),
+      );
+    } catch {
+      setAnnouncement(t("siteStylePermissionFailed"));
+    }
   }
 
   if (status === "loading") {
@@ -161,6 +175,9 @@ export default function App() {
         onClear={clearSiteSettings}
         onModeChange={(hostname, mode) => void setSiteMode(hostname, mode)}
         onRemove={(hostname) => void setSiteMode(hostname, undefined)}
+        onRequestCssAccess={(hostname) =>
+          void requestSavedSiteStyleAccess(hostname)
+        }
         plan={license.plan}
         sites={settings.sites}
       />

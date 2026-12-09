@@ -19,9 +19,20 @@ function applyCurrentSettings(): void {
   if (!currentSettings) {
     return;
   }
-  engine.update(
-    resolveSettings(currentSettings, window.location.hostname, currentPlan),
+  const config = resolveSettings(
+    currentSettings,
+    window.location.hostname,
+    currentPlan,
   );
+  if (import.meta.env.DEV) {
+    const startedAt = performance.now();
+    engine.update(config);
+    console.info(
+      `WEBPAGE_BULB_APPLY_PERF_MS:${(performance.now() - startedAt).toFixed(3)}`,
+    );
+    return;
+  }
+  engine.update(config);
 }
 
 try {

@@ -5,6 +5,7 @@ import type { SettingsData } from "@shared/types";
 const testMessages: Record<string, string> = {
   appearanceLogo: "Webpage Bulb logo",
   appName: "Webpage Bulb",
+  allowSiteStyleAccess: "Allow CSS on $1",
   browseFile: "Choose a settings file",
   backgroundColor: "Background color",
   cancel: "Cancel",
@@ -42,6 +43,14 @@ const testMessages: Record<string, string> = {
   textColor: "Text color",
   customCssDescription:
     "Add site-specific CSS rules. Kept on this device and never run as script.",
+  siteStylePermissionHint:
+    "Saving a preset, custom color, or CSS may ask for access to this site so it can apply on future visits. Approval is optional.",
+  siteStylePermissionDenied:
+    "Site access was not granted. Custom styles remain saved but are not applied.",
+  siteStylePermissionRequired:
+    "Site access was not granted. This change was not saved.",
+  siteStylePermissionFailed:
+    "Could not request site access. Try again from this site’s settings.",
   customCssSize: "Up to 12 KB. Remote URLs and imports are not allowed.",
   customCssEnabled: "Enable custom CSS for this site",
   saveCustomCss: "Save CSS",
@@ -92,6 +101,7 @@ const testMessages: Record<string, string> = {
   settingsSaved: "Settings saved.",
   settingsUnavailable: "Settings are temporarily unavailable.",
   settingsWriteFailed: "Couldn’t save your changes. Please try again.",
+  siteStylePermissionGranted: "Site access granted for $1.",
   unsupportedHint:
     "Open a regular website using http or https to change its appearance.",
   unsupportedMessage:
@@ -185,6 +195,9 @@ export function installChromeMock({
       getURL: (file: string) => `chrome-extension://test/${file}`,
       getManifest: () => ({ version: "0.1.0" }),
       openOptionsPage: vi.fn(async () => undefined),
+    },
+    permissions: {
+      request: vi.fn(async () => true),
     },
   };
 

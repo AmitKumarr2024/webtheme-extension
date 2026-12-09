@@ -33,14 +33,24 @@ npm run build
 
 ## Permission justification
 
-The extension requests `storage`, `activeTab`, `commands`, and `scripting`. Its content script
-matches HTTP and HTTPS pages so saved per-site preferences can be applied
-automatically at page start. It makes no network requests and collects or sends
-no data. Chrome Web Store review of broad host access may be stricter.
+The extension declares `storage`, `activeTab`, `commands`, and `scripting`.
+Its content script matches HTTP and HTTPS pages so saved appearance preferences
+can apply automatically at page start. Chrome may treat these broad content
+script match patterns as broad site access and review them more strictly.
 
-The `scripting` permission is used only to apply user-authored CSS and custom
-color rules through Chrome's user-origin CSS injection API, which works on
-strict-CSP sites without relaxing their policies.
+Chrome's `scripting.insertCSS` also requires granted access to the target
+host. The extension therefore declares broad patterns under
+`optional_host_permissions`, but asks only for the current hostname's HTTP and
+HTTPS origins when a Pro preset, custom color, or custom CSS is saved. The
+prompt is optional and explains that access is needed to apply styles on future
+visits. Without that grant, those saved styles are not applied. After access is
+granted, the service worker reapplies styles on navigation and settings changes
+without requiring the popup to be opened. Imported site styles can be granted
+from their saved-site row in Options.
+
+The `scripting` permission is used only for Chrome's user-origin CSS injection
+and removal. It does not execute JavaScript or relax a page's Content Security
+Policy. The extension makes no network requests and collects or sends no data.
 
 The content script runs only in the top frame (`all_frames: false`) to avoid
 double-inverting nested frames. Iframes are not themed in this phase.
@@ -113,10 +123,26 @@ flash.
 npm run typecheck
 npm run lint
 npm run test
+npx playwright install chromium
+npm run test:e2e
 npm run build
 npm audit
+npm run package:release
 ```
 
 `npm run build` also checks that `dist/content.js` is one self-contained
 classic script without module imports/exports or dynamic imports. The extension
 has no backend or remote code.
+
+`npm run test:e2e` builds a development test extension into `dist/` and launches
+headed Chromium with local-only fixtures. Extensions are not reliably available
+in the old headless shell; Linux CI needs a display server such as Xvfb. The
+E2E build grants host access only to the local `127.0.0.1` fixture origin. Run
+`npm run build` again before loading `dist/` or creating a release.
+
+`npm run screenshots:store` generates three fixture screenshots at the
+Chrome Web Store's 1280 x 800 px size in `docs/store/screenshots/`.
+`npm run package:release` creates and verifies
+`release/webpage-bulb-<manifest version>.zip`. Before each submission, bump the
+`version` in `public/manifest.json`; keep `package.json`'s version in sync when
+maintaining package metadata.

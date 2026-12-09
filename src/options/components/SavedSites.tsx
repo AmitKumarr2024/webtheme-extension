@@ -1,4 +1,4 @@
-import { Search, Trash2 } from "lucide-react";
+import { Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { t } from "@shared/i18n";
 import { resolveSettings } from "@shared/storage";
@@ -13,6 +13,7 @@ interface SavedSitesProps {
   sites: Record<string, SiteSettings>;
   onModeChange: (hostname: string, mode: SiteSettings["mode"]) => void;
   onRemove: (hostname: string) => void;
+  onRequestCssAccess: (hostname: string) => void;
   onClear: () => Promise<boolean>;
 }
 
@@ -22,6 +23,7 @@ export function SavedSites({
   sites,
   onModeChange,
   onRemove,
+  onRequestCssAccess,
   onClear,
 }: SavedSitesProps) {
   const [query, setQuery] = useState("");
@@ -89,6 +91,20 @@ export function SavedSites({
                   proEnabled={plan === "pro"}
                   value={config.mode}
                 />
+                {plan === "pro" &&
+                  (sites[hostname].presetId ||
+                    sites[hostname].backgroundColor ||
+                    sites[hostname].textColor ||
+                    sites[hostname].customCss) && (
+                    <button
+                      className="ui-button ui-button--quiet site-row__access"
+                      onClick={() => onRequestCssAccess(hostname)}
+                      type="button"
+                    >
+                      <ShieldCheck aria-hidden="true" size={14} />
+                      {t("allowSiteStyleAccess", hostname)}
+                    </button>
+                  )}
                 <button
                   aria-label={t("removeSite", hostname)}
                   className="ui-icon-button ui-button--danger"

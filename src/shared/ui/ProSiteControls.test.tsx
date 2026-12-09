@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultSettings, resolveSettings } from "@shared/storage";
 import { ProSiteControls } from "./ProSiteControls";
@@ -52,5 +53,63 @@ describe("Pro site controls", () => {
       false,
     );
     expect(screen.queryByRole("button", { name: "Upgrade" })).toBeNull();
+  });
+
+  it("requests exact-site access before saving a Pro style", async () => {
+    const user = userEvent.setup();
+    const mock = installChromeMock();
+    const onSave = vi.fn(async () => true);
+    const settings = createDefaultSettings();
+    render(
+      <ProSiteControls
+        config={resolveSettings(settings, "example.com", "pro")}
+        hostname="example.com"
+        onSave={onSave}
+        plan="pro"
+        site={{}}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Custom CSS"), {
+      target: { value: "body { color: red; }" },
+    });
+    await user.click(screen.getByRole("button", { name: "Save CSS" }));
+
+    expect(mock.chrome.permissions.request).toHaveBeenCalledWith({
+      origins: ["http://example.com/*", "https://example.com/*"],
+    });
+    expect(onSave).toHaveBeenCalledWith({
+      customCss: "body { color: red; }",
+      customCssEnabled: true,
+    });
+  });
+
+  it("does not save Pro CSS when the user denies site access", async () => {
+    const user = userEvent.setup();
+    const mock = installChromeMock();
+    vi.mocked(mock.chrome.permissions.request).mockResolvedValue(false);
+    const onSave = vi.fn(async () => true);
+    const settings = createDefaultSettings();
+    render(
+      <ProSiteControls
+        config={resolveSettings(settings, "example.com", "pro")}
+        hostname="example.com"
+        onSave={onSave}
+        plan="pro"
+        site={{}}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Custom CSS"), {
+      target: { value: "body { color: red; }" },
+    });
+    await user.click(screen.getByRole("button", { name: "Save CSS" }));
+
+    expect(
+      await screen.findByText(
+        "Site access was not granted. This change was not saved.",
+      ),
+    ).not.toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

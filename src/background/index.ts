@@ -1,11 +1,7 @@
 import { STORAGE_KEYS } from "@shared/constants";
 import { buildProSiteCss, readLicenseState } from "@shared/entitlement";
-import {
-  initializeSettingsIfMissing,
-  readSettings,
-  resolveSettings,
-  writeSettings,
-} from "@shared/storage";
+import { initializeSettingsIfMissing, readSettings } from "@shared/storage";
+import { toggleSiteTheme } from "./toggle-site-theme";
 
 const injectedCssByTab = new Map<number, string>();
 const tabQueues = new Map<number, Promise<void>>();
@@ -19,35 +15,6 @@ chrome.runtime.onInstalled.addListener((details) => {
     void initializeSettingsIfMissing().catch(() => undefined);
   }
 });
-
-async function toggleSiteTheme(
-  tab: chrome.tabs.Tab | undefined,
-): Promise<void> {
-  if (!tab?.url) {
-    return;
-  }
-
-  let pageUrl: URL;
-  try {
-    pageUrl = new URL(tab.url);
-  } catch {
-    return;
-  }
-
-  if (pageUrl.protocol !== "http:" && pageUrl.protocol !== "https:") {
-    return;
-  }
-
-  const settings = await readSettings();
-  const license = await readLicenseState();
-  const current = resolveSettings(settings, pageUrl.hostname, license.plan);
-  settings.sites[pageUrl.hostname] = {
-    ...settings.sites[pageUrl.hostname],
-    enabled: true,
-    mode: current.mode === "dark" ? "off" : "dark",
-  };
-  await writeSettings(settings);
-}
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "toggle-site-theme") {
@@ -185,6 +152,25 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
   void chrome.tabs
     .query({ url: ["http://*/*", "https://*/*"] })
+    .then((tabs) => {
+      for (const tab of tabs) {
+        if (typeof tab.id === "number") {
+          enqueueTabUpdate(tab.id, tab.url);
+        }
+      }
+    })
+    .catch(() => undefined);
+});
+
+chrome.permissions.onAdded.addListener(({ origins }) => {
+  const webOrigins = origins?.filter(
+    (origin) => origin.startsWith("http://") || origin.startsWith("https://"),
+  );
+  if (!webOrigins?.length) {
+    return;
+  }
+  void chrome.tabs
+    .query({ url: webOrigins })
     .then((tabs) => {
       for (const tab of tabs) {
         if (typeof tab.id === "number") {

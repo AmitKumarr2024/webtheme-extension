@@ -1,0 +1,10 @@
+html,
+body {
+  min-height: 100%;
+  background: #fff;
+  color: #111;
+}
+
+#csp-target {
+  color: rgb(20, 20, 20);
+}

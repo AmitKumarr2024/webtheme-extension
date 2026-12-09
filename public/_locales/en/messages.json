@@ -218,6 +218,31 @@
       }
     }
   },
+  "allowSiteStyleAccess": {
+    "message": "Allow CSS on $1",
+    "placeholders": {
+      "hostname": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteStylePermissionGranted": {
+    "message": "Site access granted for $1.",
+    "placeholders": {
+      "hostname": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteStylePermissionDenied": {
+    "message": "Site access was not granted. Custom styles remain saved but are not applied."
+  },
+  "siteStylePermissionRequired": {
+    "message": "Site access was not granted. This change was not saved."
+  },
+  "siteStylePermissionFailed": {
+    "message": "Could not request site access. Try again from this site’s settings."
+  },
   "settingsWriteFailed": {
     "message": "Couldn’t save your changes. Please try again."
   },
@@ -327,6 +352,9 @@
   },
   "customCssDescription": {
     "message": "Add site-specific CSS rules. Kept on this device and never run as script."
+  },
+  "siteStylePermissionHint": {
+    "message": "Saving a preset, custom color, or CSS may ask for access to this site so it can apply on future visits. Approval is optional."
   },
   "customCssEnabled": {
     "message": "Enable custom CSS for this site"

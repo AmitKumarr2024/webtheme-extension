@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Webpage Bulb media fixture</title>
+    <style>
+      html,
+      body {
+        min-height: 100%;
+        background: #fff;
+        color: #111;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Media fixture</h1>
+      <picture>
+        <img
+          alt="Red fixture image"
+          height="40"
+          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"
+          width="40"
+        />
+      </picture>
+      <video
+        height="40"
+        id="fixture-video"
+        poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"
+        width="40"
+      ></video>
+      <canvas height="40" id="fixture-canvas" width="40"></canvas>
+      <div
+        id="background-image"
+        style="
+          background-image: linear-gradient(red, red);
+          width: 120px;
+          height: 80px;
+        "
+      >
+        Background image
+      </div>
+    </main>
+    <script>
+      const canvas = document.querySelector("#fixture-canvas");
+      canvas.getContext("2d").fillRect(0, 0, 40, 40);
+    </script>
+  </body>
+</html>
