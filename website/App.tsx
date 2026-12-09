@@ -46,7 +46,7 @@ const highlights = [
 const features = [
   {
     icon: Moon,
-    title: "Universal Dark Mode",
+    title: "Dark Mode",
     description:
       "Give supported pages a calmer dark appearance with a carefully tuned filter.",
     label: "Included",
@@ -121,7 +121,7 @@ const plans = [
       "Brightness and contrast",
       "Private, local settings",
     ],
-    action: "Get the Extension",
+    action: "Extension coming soon",
     href: "#install",
     featured: false,
   },
@@ -460,7 +460,7 @@ export default function App() {
               FAQ
             </a>
             <a className="nav-cta" href="#install" onClick={closeMenu}>
-              Get the Extension
+              Extension coming soon
               <ArrowUpRight aria-hidden="true" size={14} />
             </a>
           </nav>
@@ -475,7 +475,7 @@ export default function App() {
               YOUR WEB, YOUR WAY
             </p>
             <h1 id="hero-title">
-              Every Website.
+              Your Websites.
               <br />
               Your <span className="gradient-text">Perfect Theme.</span>
             </h1>
@@ -485,7 +485,7 @@ export default function App() {
             </p>
             <div className="hero__actions">
               <a className="button button--primary" href="#install">
-                Get the Extension
+                Extension coming soon
                 <ArrowRight aria-hidden="true" size={16} />
               </a>
               <a className="button button--secondary" href="#pricing">
@@ -596,6 +596,10 @@ export default function App() {
             “Planned Pro” items are implemented in the internal Pro-capable
             build; checkout and Pro activation are not available yet.
           </p>
+          <p className="features-note">
+            Some pages—especially iframes, canvas content, and complex
+            backgrounds—may not theme perfectly.
+          </p>
         </section>
 
         <section
@@ -699,6 +703,9 @@ export default function App() {
                   <span>{plan.name}</span>
                   {plan.featured && <Sparkles aria-hidden="true" size={15} />}
                 </div>
+                {plan.name.startsWith("Pro") && (
+                  <span className="price-card__availability">Coming soon</span>
+                )}
                 <p className="price-card__description">{plan.description}</p>
                 <div className="price">
                   <strong>{plan.price}</strong>
@@ -826,7 +833,7 @@ export default function App() {
             </div>
             <div className="footer-column">
               <h2>Product</h2>
-              <a href="#install">Chrome Web Store</a>
+              <a href="#install">Chrome Web Store — coming soon</a>
               <a href="#pricing">Pro plans</a>
               <a href="privacy.html">Privacy Policy</a>
               <a href="terms.html">Terms</a>
@@ -834,11 +841,7 @@ export default function App() {
             </div>
             <div className="footer-column footer-support">
               <h2>Say hello</h2>
-              <a href="mailto:support@example.com">
-                support@example.com{" "}
-                <ArrowUpRight aria-hidden="true" size={13} />
-              </a>
-              <small>Replace this placeholder email before launch.</small>
+              <small>Support email is not configured yet.</small>
             </div>
           </div>
           <div className="footer-bottom">

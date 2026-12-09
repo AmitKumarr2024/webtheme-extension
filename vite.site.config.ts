@@ -6,7 +6,7 @@ const root = resolve(process.cwd(), "website");
 
 export default defineConfig({
   root,
-  publicDir: false,
+  publicDir: resolve(root, "public"),
   plugins: [react()],
   build: {
     outDir: resolve(process.cwd(), "site-dist"),

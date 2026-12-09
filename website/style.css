@@ -323,7 +323,7 @@ a:focus-visible {
 
 .hero__fineprint {
   margin: 19px 0 0;
-  color: #777186;
+  color: #8d879a;
   font-size: 11px;
 }
 
@@ -999,7 +999,7 @@ a:focus-visible {
 }
 
 .muted-heading {
-  color: #777184;
+  color: #8d879a;
 }
 
 .feature-grid {
@@ -1150,7 +1150,7 @@ a:focus-visible {
 
 .features-note {
   margin: 18px 0 0;
-  color: #777184;
+  color: #8d879a;
   font-size: 10px;
 }
 
@@ -1432,6 +1432,17 @@ a:focus-visible {
   line-height: 1.7;
 }
 
+.price-card__availability {
+  align-self: flex-start;
+  margin-top: 9px;
+  padding: 3px 8px;
+  border: 1px solid rgb(167 139 250 / 24%);
+  border-radius: 999px;
+  color: #d4c2ff;
+  font-size: 9px;
+  font-weight: 600;
+}
+
 .price {
   display: flex;
   align-items: baseline;
@@ -1485,7 +1496,7 @@ a:focus-visible {
 
 .pricing-footnote {
   margin: 19px 0 0;
-  color: #777184;
+  color: #8d879a;
   font-size: 10px;
   text-align: center;
 }
@@ -1701,7 +1712,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #777184;
+  color: #8d879a;
   font-size: 9px;
 }
 

@@ -41,8 +41,7 @@ function PrivacyContent() {
         release, they may remain in local storage but are ignored by this build.
       </p>
       <p className="legal-notice">
-        Support contact placeholder: support@example.com. Replace before
-        publishing.
+        A verified support contact has not been published yet.
       </p>
     </>
   );
@@ -69,11 +68,7 @@ function TermsContent() {
         currently offered through this website.
       </p>
       <h2>Contact</h2>
-      <p>
-        Support contact placeholder:{" "}
-        <a href="mailto:support@example.com">support@example.com</a>. Replace
-        this placeholder before publishing.
-      </p>
+      <p>A verified support contact has not been published yet.</p>
     </>
   );
 }
@@ -90,11 +85,7 @@ function RefundContent() {
         published here and shown before any checkout is enabled. Do not send
         payment for a plan based on the pricing preview.
       </p>
-      <p>
-        For questions, contact{" "}
-        <a href="mailto:support@example.com">support@example.com</a>. This is a
-        placeholder address and must be replaced before launch.
-      </p>
+      <p>A verified support contact has not been published yet.</p>
     </>
   );
 }

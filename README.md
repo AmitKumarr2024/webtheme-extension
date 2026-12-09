@@ -44,7 +44,7 @@ npm run test:site
 Its production output is `site-dist/`; it does not change the extension's
 `dist/` output. The site currently presents Pro prices as planned only: there
 is no checkout, paid subscription, or activation flow. The Chrome Web Store
-listing and `support@example.com` contact are placeholders and must be replaced
+listing, support email, and canonical website domain still need to be configured
 before launch.
 
 ## Load in Chrome
