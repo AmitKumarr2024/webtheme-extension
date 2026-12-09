@@ -15,7 +15,7 @@ describe("settings", () => {
 
   it("resolves site overrides before global defaults", () => {
     const settings: SettingsData = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       global: { enabled: true, defaultMode: "light" },
       sites: {
         "example.com": { mode: "dark", brightness: 110 },
@@ -27,18 +27,24 @@ describe("settings", () => {
       mode: "dark",
       brightness: 110,
       contrast: 100,
+      warmth: 0,
+      backgroundColor: undefined,
+      textColor: undefined,
     });
     expect(resolveSettings(settings, "other.example")).toEqual({
       mode: "light",
       brightness: 100,
       contrast: 100,
+      warmth: 0,
+      backgroundColor: undefined,
+      textColor: undefined,
     });
     expect(resolveSettings(settings, "off.example").mode).toBe("off");
   });
 
   it("treats the global disable switch as a master off state", () => {
     const settings: SettingsData = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       global: { enabled: false, defaultMode: "light" },
       sites: { "example.com": { enabled: true, mode: "dark" } },
     };
@@ -48,7 +54,7 @@ describe("settings", () => {
 
   it("sanitizes corrupt values and clamps stored percentages", () => {
     const settings = sanitizeSettings({
-      schemaVersion: 1,
+      schemaVersion: 2,
       global: { enabled: "yes", defaultMode: "sepia" },
       sites: {
         "EXAMPLE.COM": {
@@ -62,12 +68,13 @@ describe("settings", () => {
       },
     });
 
-    expect(settings.global).toEqual({ enabled: true, defaultMode: "auto" });
+    expect(settings.global).toEqual({ enabled: true, defaultMode: "sepia" });
     expect(settings.sites).toEqual({
       "example.com": {
         enabled: true,
-        brightness: 120,
-        contrast: 80,
+        mode: "sepia",
+        brightness: 150,
+        contrast: 50,
       },
     });
   });
@@ -79,10 +86,24 @@ describe("settings", () => {
     expect(sanitizeSettings(null)).toEqual(createDefaultSettings());
   });
 
+  it("migrates version-one settings while adding the current schema version", () => {
+    expect(
+      sanitizeSettings({
+        schemaVersion: 1,
+        global: { enabled: false, defaultMode: "dark" },
+        sites: { "example.com": { mode: "light", brightness: 110 } },
+      }),
+    ).toEqual({
+      schemaVersion: 2,
+      global: { enabled: false, defaultMode: "dark" },
+      sites: { "example.com": { mode: "light", brightness: 110 } },
+    });
+  });
+
   it("reads sanitized settings through the typed storage wrapper", async () => {
     const get = vi.fn().mockResolvedValue({
       settings: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         global: { enabled: true, defaultMode: "dark" },
         sites: {},
       },

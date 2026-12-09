@@ -2,11 +2,14 @@ import { Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { t } from "@shared/i18n";
 import { resolveSettings } from "@shared/storage";
+import { CURRENT_SCHEMA_VERSION } from "@shared/constants";
 import { ModeSelector } from "@shared/ui/ModeSelector";
 import type { GlobalSettings, SiteSettings } from "@shared/types";
+import type { Plan } from "@shared/entitlement";
 
 interface SavedSitesProps {
   global: GlobalSettings;
+  plan: Plan;
   sites: Record<string, SiteSettings>;
   onModeChange: (hostname: string, mode: SiteSettings["mode"]) => void;
   onRemove: (hostname: string) => void;
@@ -15,6 +18,7 @@ interface SavedSitesProps {
 
 export function SavedSites({
   global,
+  plan,
   sites,
   onModeChange,
   onRemove,
@@ -69,8 +73,9 @@ export function SavedSites({
         <ul className="site-list">
           {hosts.map((hostname) => {
             const config = resolveSettings(
-              { schemaVersion: 1, global, sites },
+              { schemaVersion: CURRENT_SCHEMA_VERSION, global, sites },
               hostname,
+              plan,
             );
             return (
               <li className="site-row" key={hostname}>
@@ -81,6 +86,7 @@ export function SavedSites({
                   disabled={!global.enabled}
                   label={t("siteModeFor", hostname)}
                   onChange={(mode) => onModeChange(hostname, mode)}
+                  proEnabled={plan === "pro"}
                   value={config.mode}
                 />
                 <button

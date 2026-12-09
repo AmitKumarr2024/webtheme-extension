@@ -44,6 +44,16 @@ describe("filter CSS", () => {
     expect(generateFilterCss(config("light"), false, false)).toBe("");
   });
 
+  it("applies sepia and a controlled warm reading tone", () => {
+    const css = generateFilterCss(
+      { ...config("sepia"), warmth: 38 },
+      false,
+      false,
+    );
+    expect(css).toContain("sepia(38%)");
+    expect(css).not.toContain("invert(1)");
+  });
+
   it("resolves auto from the system preference and leaves off unchanged", () => {
     expect(generateFilterCss(config("auto"), false, true)).toContain(
       "invert(1)",

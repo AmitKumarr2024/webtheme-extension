@@ -1,7 +1,7 @@
-import { CircleOff, Monitor, Moon, Sun } from "lucide-react";
+import { CircleOff, LockKeyhole, Monitor, Moon, Sun } from "lucide-react";
 import { useRef } from "react";
 import type { KeyboardEvent } from "react";
-import { localizedMode } from "@shared/i18n";
+import { localizedMode, t } from "@shared/i18n";
 import type { AppearanceMode } from "@shared/types";
 
 const modes: {
@@ -12,11 +12,13 @@ const modes: {
   { value: "dark", icon: Moon },
   { value: "auto", icon: Monitor },
   { value: "off", icon: CircleOff },
+  { value: "sepia", icon: Sun },
 ];
 
 interface ModeSelectorProps {
   value: AppearanceMode;
   label: string;
+  proEnabled?: boolean;
   disabled?: boolean;
   onChange: (mode: AppearanceMode) => void;
 }
@@ -24,6 +26,7 @@ interface ModeSelectorProps {
 export function ModeSelector({
   value,
   label,
+  proEnabled = false,
   disabled = false,
   onChange,
 }: ModeSelectorProps) {
@@ -65,8 +68,11 @@ export function ModeSelector({
       {modes.map(({ value: mode, icon: Icon }, index) => (
         <button
           aria-checked={mode === value}
+          aria-label={
+            mode === "sepia" && !proEnabled ? t("modeSepiaPro") : undefined
+          }
           className="mode-selector__option"
-          disabled={disabled}
+          disabled={disabled || (mode === "sepia" && !proEnabled)}
           key={mode}
           onClick={() => onChange(mode)}
           onKeyDown={(event) => handleKeyDown(event, index)}
@@ -79,6 +85,9 @@ export function ModeSelector({
         >
           <Icon aria-hidden="true" size={14} strokeWidth={2} />
           <span>{localizedMode(mode)}</span>
+          {mode === "sepia" && !proEnabled && (
+            <LockKeyhole aria-hidden="true" size={11} />
+          )}
         </button>
       ))}
     </div>

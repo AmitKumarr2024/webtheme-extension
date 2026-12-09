@@ -1,16 +1,19 @@
 import { RotateCcw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { usePlan } from "@shared/entitlement/usePlan";
 import { t } from "@shared/i18n";
 import { createDefaultSettings } from "@shared/storage";
 import { ModeSelector } from "@shared/ui/ModeSelector";
 import { Switch } from "@shared/ui/Switch";
 import { useSettings } from "@shared/ui/useSettings";
 import { ImportExportPanel } from "./components/ImportExportPanel";
+import { PlanCard } from "./components/PlanCard";
 import { SavedSites } from "./components/SavedSites";
 import type { AppearanceMode, SettingsData } from "@shared/types";
 
 export default function App() {
   const { settings, status, writeFailed, saveSettings } = useSettings();
+  const license = usePlan();
   const [confirmReset, setConfirmReset] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
@@ -89,14 +92,21 @@ export default function App() {
   }
 
   const version = chrome.runtime.getManifest().version;
+  const globalMode =
+    license.plan === "free" && settings.global.defaultMode === "sepia"
+      ? "auto"
+      : settings.global.defaultMode;
 
   return (
     <main className="options-page">
       <header className="options-header">
         <div className="options-header__brand">
-          <span aria-hidden="true" className="options-logo">
-            <ShieldCheck size={20} />
-          </span>
+          <img
+            alt=""
+            aria-hidden="true"
+            className="options-logo"
+            src={chrome.runtime.getURL("icons/webpage-bulb.svg")}
+          />
           <div>
             <p className="options-eyebrow">{t("appName")}</p>
             <h1>{t("extensionName")}</h1>
@@ -138,16 +148,20 @@ export default function App() {
           <ModeSelector
             label={t("globalDefaultMode")}
             onChange={(mode) => void setGlobalMode(mode)}
-            value={settings.global.defaultMode}
+            proEnabled={license.plan === "pro"}
+            value={globalMode}
           />
         </div>
       </section>
+
+      <PlanCard />
 
       <SavedSites
         global={settings.global}
         onClear={clearSiteSettings}
         onModeChange={(hostname, mode) => void setSiteMode(hostname, mode)}
         onRemove={(hostname) => void setSiteMode(hostname, undefined)}
+        plan={license.plan}
         sites={settings.sites}
       />
 

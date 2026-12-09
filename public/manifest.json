@@ -4,7 +4,7 @@
   "name": "__MSG_extensionName__",
   "version": "0.1.0",
   "description": "__MSG_extensionDescription__",
-  "permissions": ["storage", "activeTab", "commands"],
+  "permissions": ["storage", "activeTab", "commands", "scripting"],
   "action": {
     "default_popup": "popup/index.html"
   },

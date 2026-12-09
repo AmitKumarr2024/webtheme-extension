@@ -1,44 +1,65 @@
 import { FilterEngine } from "./engine/filter-engine";
 import { STORAGE_KEYS } from "@shared/constants";
+import { readLicenseState, sanitizeLicenseState } from "@shared/entitlement";
 import {
   createDefaultSettings,
   readSettings,
   resolveSettings,
   sanitizeSettings,
 } from "@shared/storage";
+import type { SettingsData } from "@shared/types";
 
 const engine = new FilterEngine(document, window);
-let receivedSettingsChange = 0;
+let settingsRevision = 0;
+let licenseRevision = 0;
+let currentSettings: SettingsData | undefined;
+let currentPlan: "free" | "pro" = "free";
 
-function applySettings(value: unknown): void {
+function applyCurrentSettings(): void {
+  if (!currentSettings) {
+    return;
+  }
   engine.update(
-    resolveSettings(sanitizeSettings(value), window.location.hostname),
+    resolveSettings(currentSettings, window.location.hostname, currentPlan),
   );
 }
 
 try {
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes[STORAGE_KEYS.settings]) {
+    if (areaName !== "local") {
       return;
     }
 
-    receivedSettingsChange += 1;
-    const newValue: unknown = changes[STORAGE_KEYS.settings].newValue;
-    applySettings(newValue);
+    if (changes[STORAGE_KEYS.settings]) {
+      settingsRevision += 1;
+      const newSettings: unknown = changes[STORAGE_KEYS.settings].newValue;
+      currentSettings = sanitizeSettings(newSettings);
+    }
+    if (changes[STORAGE_KEYS.license]) {
+      licenseRevision += 1;
+      const newLicense: unknown = changes[STORAGE_KEYS.license].newValue;
+      currentPlan = sanitizeLicenseState(newLicense).plan;
+    }
+    applyCurrentSettings();
   });
 } catch {
   // The extension context may be invalidated while the page is navigating.
 }
 
-const changeCountAtRead = receivedSettingsChange;
-void readSettings()
-  .then((settings) => {
-    if (changeCountAtRead === receivedSettingsChange) {
-      applySettings(settings);
+const initialSettingsRevision = settingsRevision;
+const initialLicenseRevision = licenseRevision;
+void Promise.allSettled([readSettings(), readLicenseState()]).then(
+  (results) => {
+    if (settingsRevision === initialSettingsRevision) {
+      currentSettings =
+        results[0].status === "fulfilled"
+          ? results[0].value
+          : createDefaultSettings();
     }
-  })
-  .catch(() => {
-    if (changeCountAtRead === receivedSettingsChange) {
-      applySettings(createDefaultSettings());
+    if (licenseRevision === initialLicenseRevision) {
+      currentPlan =
+        results[1].status === "fulfilled" ? results[1].value.plan : "free";
     }
-  });
+    applyCurrentSettings();
+  },
+);

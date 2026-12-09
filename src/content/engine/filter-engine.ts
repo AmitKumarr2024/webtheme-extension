@@ -24,20 +24,28 @@ export function generateFilterCss(
 ): string {
   const mode =
     config.mode === "auto" ? (prefersDark ? "dark" : "light") : config.mode;
+  const isSepia = mode === "sepia";
   const shouldInvert =
     (mode === "dark" && !pageIsDark) || (mode === "light" && pageIsDark);
 
-  if (!shouldInvert) {
+  if (!shouldInvert && !isSepia) {
     return "";
   }
 
-  const brightness = clampPercentage(config.brightness, 60, 120);
-  const contrast = clampPercentage(config.contrast, 80, 130);
+  const brightness = clampPercentage(config.brightness, 30, 150);
+  const contrast = clampPercentage(config.contrast, 50, 150);
   const inverseBrightness = inversePercentage(brightness);
   const inverseContrast = inversePercentage(contrast);
+  const warmth = clampPercentage(config.warmth ?? 0, 0, 100);
+
+  if (isSepia) {
+    return `html {
+  filter: sepia(${warmth}%) brightness(${brightness}%) contrast(${contrast}%) !important;
+}`;
+  }
 
   return `html {
-  filter: invert(1) hue-rotate(180deg) brightness(${brightness}%) contrast(${contrast}%) !important;
+  filter: invert(1) hue-rotate(180deg) sepia(${warmth}%) brightness(${brightness}%) contrast(${contrast}%) !important;
 }
 
 img, video, canvas, [style*="background-image"] {

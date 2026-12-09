@@ -14,7 +14,7 @@ describe("options page", () => {
   it("filters saved sites by hostname", async () => {
     installChromeMock({
       settings: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         global: { enabled: true, defaultMode: "auto" },
         sites: {
           "github.com": { mode: "dark" },
@@ -37,7 +37,7 @@ describe("options page", () => {
   it("requires in-page confirmation to clear sites and reset everything", async () => {
     const mock = installChromeMock({
       settings: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         global: { enabled: false, defaultMode: "dark" },
         sites: { "example.com": { mode: "dark" } },
       },
@@ -64,7 +64,7 @@ describe("options page", () => {
     ).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Reset settings" }));
     expect(mock.getSettings()).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       global: { enabled: true, defaultMode: "auto" },
       sites: {},
     });

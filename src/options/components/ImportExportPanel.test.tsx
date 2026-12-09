@@ -26,14 +26,14 @@ function renderPanel(onImport: (settings: SettingsData) => Promise<boolean>) {
 describe("settings import", () => {
   it("imports a valid settings file after sanitization", async () => {
     const onImport = vi.fn(
-      async (settings: SettingsData) => settings.schemaVersion === 1,
+      async (settings: SettingsData) => settings.schemaVersion === 2,
     );
     const input = renderPanel(onImport);
     const user = userEvent.setup();
     const file = new File(
       [
         JSON.stringify({
-          schemaVersion: 1,
+          schemaVersion: 2,
           global: { enabled: true, defaultMode: "dark" },
           sites: { "example.com": { mode: "light", brightness: 500 } },
         }),
@@ -47,14 +47,14 @@ describe("settings import", () => {
     expect(await screen.findByText("Settings imported.")).not.toBeNull();
     expect(onImport).toHaveBeenCalledWith(
       expect.objectContaining({
-        sites: { "example.com": { mode: "light", brightness: 120 } },
+        sites: { "example.com": { mode: "light", brightness: 150 } },
       }),
     );
   });
 
   it("rejects malformed or malicious input without saving unsafe keys", async () => {
     const onImport = vi.fn(
-      async (settings: SettingsData) => settings.schemaVersion === 1,
+      async (settings: SettingsData) => settings.schemaVersion === 2,
     );
     const input = renderPanel(onImport);
     const user = userEvent.setup();
@@ -72,7 +72,7 @@ describe("settings import", () => {
       input,
       new File(
         [
-          '{"schemaVersion":1,"global":{"enabled":true,"defaultMode":"auto"},"sites":{"__proto__":{"polluted":true},"safe.example":{"mode":"dark"}}}',
+          '{"schemaVersion":2,"global":{"enabled":true,"defaultMode":"auto"},"sites":{"__proto__":{"polluted":true},"safe.example":{"mode":"dark"}}}',
         ],
         "hostile.json",
         { type: "application/json" },

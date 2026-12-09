@@ -1,8 +1,11 @@
 import { ArrowUpRight, Command, Copy, RotateCcw, SunMoon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { canUse } from "@shared/entitlement";
+import { usePlan } from "@shared/entitlement/usePlan";
 import { localizedMode, t } from "@shared/i18n";
 import { resolveSettings } from "@shared/storage";
 import { ModeSelector } from "@shared/ui/ModeSelector";
+import { ProSiteControls } from "@shared/ui/ProSiteControls";
 import { RangeControl } from "@shared/ui/RangeControl";
 import { Switch } from "@shared/ui/Switch";
 import { useSettings } from "@shared/ui/useSettings";
@@ -39,6 +42,7 @@ function getSupportedHostname(tabUrl: string): string | undefined {
 
 export default function App() {
   const { settings, status, writeFailed, saveSettings } = useSettings();
+  const license = usePlan();
   const [currentSite, setCurrentSite] = useState<CurrentSite | null>(null);
   const [tabStatus, setTabStatus] = useState<TabStatus>("loading");
   const [shortcut, setShortcut] = useState("");
@@ -109,12 +113,12 @@ export default function App() {
 
   async function updateCurrentSite(
     changes: Partial<SiteSettings>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (!settings || !currentSite) {
-      return;
+      return false;
     }
     const previous = settings.sites[currentSite.hostname] ?? {};
-    await saveSettings({
+    return saveSettings({
       ...settings,
       sites: {
         ...settings.sites,
@@ -124,7 +128,7 @@ export default function App() {
   }
 
   async function saveMode(mode: SiteSettings["mode"]): Promise<void> {
-    if (mode) {
+    if (mode && (mode !== "sepia" || canUse("sepiaMode", license.plan))) {
       await updateCurrentSite({ enabled: true, mode });
     }
   }
@@ -201,9 +205,10 @@ export default function App() {
     );
   }
 
-  const config = resolveSettings(settings, currentSite.hostname);
+  const config = resolveSettings(settings, currentSite.hostname, license.plan);
   const siteSettings = settings.sites[currentSite.hostname] ?? {};
   const controlsDisabled = !settings.global.enabled;
+  const proEnabled = license.plan === "pro";
   const iconUrl =
     currentSite.tab.favIconUrl && !faviconFailed
       ? currentSite.tab.favIconUrl
@@ -213,9 +218,12 @@ export default function App() {
     <main className="popup-shell">
       <header className="popup-header">
         <div className="popup-brand">
-          <span aria-hidden="true" className="popup-brand__icon">
-            <SunMoon size={18} />
-          </span>
+          <img
+            alt=""
+            aria-hidden="true"
+            className="popup-brand__logo"
+            src={chrome.runtime.getURL("icons/webpage-bulb.svg")}
+          />
           <span>{t("extensionName")}</span>
         </div>
         <Switch
@@ -265,6 +273,7 @@ export default function App() {
           disabled={controlsDisabled}
           label={t("modeLabel")}
           onChange={(mode) => void saveMode(mode)}
+          proEnabled={proEnabled}
           value={config.mode}
         />
 
@@ -275,12 +284,12 @@ export default function App() {
             formatValue={(value) => t("valuePercent", String(value))}
             id="site-brightness"
             label={t("brightness")}
-            maximum={120}
-            minimum={60}
+            maximum={proEnabled ? 150 : 120}
+            minimum={proEnabled ? 30 : 60}
             onChange={(brightness) =>
               void updateCurrentSite({ enabled: true, brightness })
             }
-            value={siteSettings.brightness ?? 100}
+            value={config.brightness}
           />
           <RangeControl
             description={t("contrastDescription")}
@@ -288,12 +297,12 @@ export default function App() {
             formatValue={(value) => t("valuePercent", String(value))}
             id="site-contrast"
             label={t("contrast")}
-            maximum={130}
-            minimum={80}
+            maximum={proEnabled ? 150 : 130}
+            minimum={proEnabled ? 50 : 80}
             onChange={(contrast) =>
               void updateCurrentSite({ enabled: true, contrast })
             }
-            value={siteSettings.contrast ?? 100}
+            value={config.contrast}
           />
         </div>
         <div className="popup-actions">
@@ -316,6 +325,15 @@ export default function App() {
           </button>
         </div>
       </section>
+
+      <ProSiteControls
+        config={config}
+        enabled={!controlsDisabled}
+        hostname={currentSite.hostname}
+        onSave={updateCurrentSite}
+        plan={license.plan}
+        site={siteSettings}
+      />
 
       <section aria-labelledby="shortcut-heading" className="popup-shortcut">
         <div aria-hidden="true" className="popup-shortcut__icon">

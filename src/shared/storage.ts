@@ -6,8 +6,17 @@ import type {
   SiteSettings,
   ThemeConfig,
 } from "./types";
+import { canUse, type Plan } from "./entitlement/features";
+import { sanitizeCustomCss } from "./entitlement/custom-css";
+import { getThemePreset } from "./entitlement/presets";
 
-const MODES: readonly AppearanceMode[] = ["dark", "light", "auto", "off"];
+const MODES: readonly AppearanceMode[] = [
+  "dark",
+  "light",
+  "auto",
+  "off",
+  "sepia",
+];
 const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   enabled: true,
   defaultMode: "auto",
@@ -61,17 +70,53 @@ function sanitizeSite(value: unknown): SiteSettings | undefined {
     site.mode = value.mode;
   }
 
-  const brightness = clampPercentage(value.brightness, 60, 120);
+  const brightness = clampPercentage(value.brightness, 30, 150);
   if (brightness !== undefined) {
     site.brightness = brightness;
   }
 
-  const contrast = clampPercentage(value.contrast, 80, 130);
+  const contrast = clampPercentage(value.contrast, 50, 150);
   if (contrast !== undefined) {
     site.contrast = contrast;
   }
 
+  const warmth = clampPercentage(value.warmth, 0, 100);
+  if (warmth !== undefined) {
+    site.warmth = warmth;
+  }
+
+  if (
+    typeof value.presetId === "string" &&
+    getThemePreset(value.presetId) !== undefined
+  ) {
+    site.presetId = value.presetId;
+  }
+
+  if (
+    typeof value.backgroundColor === "string" &&
+    isHexColor(value.backgroundColor)
+  ) {
+    site.backgroundColor = value.backgroundColor.toLowerCase();
+  }
+
+  if (typeof value.textColor === "string" && isHexColor(value.textColor)) {
+    site.textColor = value.textColor.toLowerCase();
+  }
+
+  const customCss = sanitizeCustomCss(value.customCss);
+  if (customCss !== undefined) {
+    site.customCss = customCss;
+  }
+
+  if (typeof value.customCssEnabled === "boolean") {
+    site.customCssEnabled = value.customCssEnabled;
+  }
+
   return site;
+}
+
+function isHexColor(value: string): boolean {
+  return /^#[0-9a-f]{6}$/i.test(value);
 }
 
 function normalizeHostname(value: string): string | undefined {
@@ -102,7 +147,7 @@ function sanitizeSites(value: unknown): Record<string, SiteSettings> {
   return sites;
 }
 
-function sanitizeVersionOne(value: Record<string, unknown>): SettingsData {
+function sanitizeVersionTwo(value: Record<string, unknown>): SettingsData {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     global: sanitizeGlobal(value.global),
@@ -125,7 +170,13 @@ export function migrateSettings(value: unknown): SettingsData {
 
   switch (value.schemaVersion) {
     case 1:
-      return sanitizeVersionOne(value);
+      return {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        global: sanitizeGlobal(value.global),
+        sites: sanitizeSites(value.sites),
+      };
+    case 2:
+      return sanitizeVersionTwo(value);
     default:
       return createDefaultSettings();
   }
@@ -158,15 +209,45 @@ export function parseImportedSettings(value: string): SettingsData {
 export function resolveSettings(
   settings: SettingsData,
   hostname: string,
+  plan: Plan = "free",
 ): ThemeConfig {
   const site = settings.sites[hostname.trim().toLowerCase()];
   const enabled = settings.global.enabled && site?.enabled !== false;
-  const mode = enabled ? (site?.mode ?? settings.global.defaultMode) : "off";
+  const preset = canUse("themePresets", plan)
+    ? getThemePreset(site?.presetId)
+    : undefined;
+  const globalMode = settings.global.defaultMode;
+  const baseMode = preset?.config.mode ?? globalMode;
+  const requestedMode = site?.mode ?? baseMode;
+  const mode =
+    enabled && (requestedMode !== "sepia" || canUse("sepiaMode", plan))
+      ? requestedMode
+      : enabled
+        ? globalMode === "sepia"
+          ? "auto"
+          : globalMode
+        : "off";
+  const rawBrightness = site?.brightness ?? preset?.config.brightness ?? 100;
+  const rawContrast = site?.contrast ?? preset?.config.contrast ?? 100;
+  const canUseExtendedRanges = canUse("extendedRanges", plan);
 
   return {
     mode,
-    brightness: site?.brightness ?? 100,
-    contrast: site?.contrast ?? 100,
+    brightness: canUseExtendedRanges
+      ? Math.min(150, Math.max(30, rawBrightness))
+      : Math.min(120, Math.max(60, rawBrightness)),
+    contrast: canUseExtendedRanges
+      ? Math.min(150, Math.max(50, rawContrast))
+      : Math.min(130, Math.max(80, rawContrast)),
+    warmth: canUse("sepiaMode", plan)
+      ? (site?.warmth ?? preset?.config.warmth ?? 0)
+      : 0,
+    backgroundColor: canUse("customColors", plan)
+      ? (site?.backgroundColor ?? preset?.config.backgroundColor)
+      : undefined,
+    textColor: canUse("customColors", plan)
+      ? (site?.textColor ?? preset?.config.textColor)
+      : undefined,
   };
 }
 

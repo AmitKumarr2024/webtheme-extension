@@ -3,9 +3,10 @@ import { createDefaultSettings, sanitizeSettings } from "@shared/storage";
 import type { SettingsData } from "@shared/types";
 
 const testMessages: Record<string, string> = {
-  appearanceLogo: "Appearance Customizer logo",
-  appName: "Appearance",
+  appearanceLogo: "Webpage Bulb logo",
+  appName: "Webpage Bulb",
   browseFile: "Choose a settings file",
+  backgroundColor: "Background color",
   cancel: "Cancel",
   clearAllSites: "Clear all site settings",
   confirm: "Confirm",
@@ -13,7 +14,7 @@ const testMessages: Record<string, string> = {
     "Remove every saved site override? Your global settings will stay.",
   confirmResetEverything:
     "Restore all settings to their defaults and remove every site override?",
-  extensionName: "Appearance Customizer",
+  extensionName: "Webpage Bulb",
   globalDefaultMode: "Default appearance",
   globalEnable: "Enable appearance customization",
   globalEnableDescription:
@@ -22,8 +23,59 @@ const testMessages: Record<string, string> = {
     "Import a settings JSON file. Values are validated and sanitized before saving.",
   importExport: "Backup and restore",
   importInvalid:
-    "That file is invalid. Choose a valid Appearance Customizer settings JSON file.",
+    "That file is invalid. Choose a valid Webpage Bulb settings JSON file.",
   importSuccess: "Settings imported.",
+  customCss: "Custom CSS",
+  modeSepia: "Sepia",
+  proFeatures: "Personalize this site",
+  proBenefit: "Unlock presets, custom colors and your own site CSS.",
+  proComingSoon: "Pro is coming soon",
+  upgrade: "Upgrade",
+  themePreset: "Theme preset",
+  presetNone: "No preset",
+  presetMidnight: "Midnight",
+  presetSoftDark: "Soft Dark",
+  presetSepiaPaper: "Sepia Paper",
+  presetHighContrast: "High Contrast",
+  presetNightReader: "Night Reader",
+  customColors: "Custom colors",
+  textColor: "Text color",
+  customCssDescription:
+    "Add site-specific CSS rules. Kept on this device and never run as script.",
+  customCssSize: "Up to 12 KB. Remote URLs and imports are not allowed.",
+  customCssEnabled: "Enable custom CSS for this site",
+  saveCustomCss: "Save CSS",
+  warmth: "Warmth",
+  warmthDescription: "Adjust warm reading tone from 0 to 100 percent.",
+  plan: "Plan",
+  freePlan: "Free",
+  proPlan: "Pro",
+  freePlanSummary: "Thoughtful appearance controls for every site.",
+  proPlanSummary: "Your local Pro features are enabled on this device.",
+  licenseKey: "License key",
+  licenseKeyHint: "License activation is a local demo in this phase.",
+  licenseKeyPlaceholder: "Enter a license key",
+  activateLicense: "Activate",
+  deactivateLicense: "Deactivate",
+  licenseActivated: "Pro is active on this device.",
+  licenseDeactivated: "This device is now on the Free plan.",
+  licenseInvalid: "That demo key is not recognized. Try WEBPAGE-BULB-PRO.",
+  licenseActivationUnavailable:
+    "Online license activation is not available yet.",
+  licenseKeyRequired: "Enter a license key first.",
+  devPlanSwitch: "Development plan switch",
+  devPlanSwitchHint:
+    "This local-only control is available in development builds.",
+  setFreePlan: "Use Free plan",
+  setProPlan: "Use Pro plan",
+  comingSoonNote: "More ways to personalize are coming later.",
+  presetMidnightDescription: "Cool, balanced dark surfaces.",
+  presetSoftDarkDescription: "A gentle charcoal palette.",
+  presetSepiaPaperDescription: "Warm paper tones for reading.",
+  presetHighContrastDescription: "Crisp contrast for clear edges.",
+  presetNightReaderDescription: "A warm, low-light reading palette.",
+  resetToPreset: "Reset to preset",
+  customCssSaved: "Custom CSS saved.",
   modeAuto: "Auto",
   modeDark: "Dark",
   modeLight: "Light",
@@ -54,16 +106,19 @@ type MockChangeListener = (
 
 interface ChromeMockOptions {
   settings?: SettingsData;
+  license?: unknown;
   url?: string;
   faviconUrl?: string;
 }
 
 export function installChromeMock({
   settings = createDefaultSettings(),
+  license,
   url = "https://example.com/",
   faviconUrl,
 }: ChromeMockOptions = {}) {
   let storedSettings = sanitizeSettings(settings);
+  let storedLicense = license;
   const listeners = new Set<MockChangeListener>();
 
   const getMessage = (key: string, substitutions?: string | string[]) => {
@@ -79,11 +134,19 @@ export function installChromeMock({
   };
 
   const set = vi.fn(async (items: Record<string, unknown>) => {
-    const next = sanitizeSettings(items.settings);
-    const previous = storedSettings;
-    storedSettings = next;
+    const changes: Record<string, { oldValue?: unknown; newValue?: unknown }> =
+      {};
+    if (Object.hasOwn(items, "settings")) {
+      const next = sanitizeSettings(items.settings);
+      changes.settings = { oldValue: storedSettings, newValue: next };
+      storedSettings = next;
+    }
+    if (Object.hasOwn(items, "license")) {
+      changes.license = { oldValue: storedLicense, newValue: items.license };
+      storedLicense = items.license;
+    }
     for (const listener of listeners) {
-      listener({ settings: { oldValue: previous, newValue: next } }, "local");
+      listener(changes, "local");
     }
   });
 
@@ -91,7 +154,12 @@ export function installChromeMock({
     i18n: { getMessage },
     storage: {
       local: {
-        get: vi.fn(async () => ({ settings: storedSettings })),
+        get: vi.fn(async (key?: string | string[]) => {
+          if (key === "license") {
+            return { license: storedLicense };
+          }
+          return { settings: storedSettings };
+        }),
         set,
         remove: vi.fn(async () => undefined),
       },
@@ -125,5 +193,6 @@ export function installChromeMock({
   return {
     chrome: chromeApi,
     getSettings: () => storedSettings,
+    getLicense: () => storedLicense,
   };
 }

@@ -31,15 +31,9 @@ body {
 }
 
 .options-logo {
-  display: grid;
   width: 44px;
   height: 44px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: linear-gradient(145deg, var(--surface), var(--accent-soft));
-  box-shadow: var(--shadow-card);
-  color: var(--accent);
+  object-fit: contain;
 }
 
 .options-eyebrow {

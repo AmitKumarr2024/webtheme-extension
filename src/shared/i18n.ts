@@ -8,6 +8,7 @@ const modeMessages: Record<AppearanceMode, MessageKey> = {
   dark: "modeDark",
   auto: "modeAuto",
   off: "modeOff",
+  sepia: "modeSepia",
 };
 
 export function t(key: MessageKey, substitutions?: string | string[]): string {

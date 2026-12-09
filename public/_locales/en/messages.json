@@ -1,15 +1,15 @@
 {
   "extensionName": {
-    "message": "Appearance Customizer"
+    "message": "Webpage Bulb"
   },
   "extensionDescription": {
-    "message": "Customize website appearance with per-site preferences."
+    "message": "Dark mode, light mode and custom themes for any website. Per-site settings, private and local."
   },
   "toggleCommandDescription": {
     "message": "Toggle dark mode for this site"
   },
   "appName": {
-    "message": "Appearance"
+    "message": "Webpage Bulb"
   },
   "globalAppearance": {
     "message": "Global appearance"
@@ -56,6 +56,12 @@
   },
   "modeOff": {
     "message": "Off"
+  },
+  "modeSepia": {
+    "message": "Sepia"
+  },
+  "modeSepiaPro": {
+    "message": "Sepia mode (Pro)"
   },
   "brightness": {
     "message": "Brightness"
@@ -185,7 +191,7 @@
     "message": "Settings imported."
   },
   "importInvalid": {
-    "message": "That file is invalid. Choose a valid Appearance Customizer settings JSON file."
+    "message": "That file is invalid. Choose a valid Webpage Bulb settings JSON file."
   },
   "about": {
     "message": "About"
@@ -219,7 +225,7 @@
     "message": "Site appearance controls"
   },
   "appearanceLogo": {
-    "message": "Appearance Customizer logo"
+    "message": "Webpage Bulb logo"
   },
   "siteFavicon": {
     "message": "Favicon for $1",
@@ -246,5 +252,179 @@
   },
   "resetDescription": {
     "message": "Restore global preferences and remove all saved site overrides."
+  },
+  "brandLogo": {
+    "message": "Webpage Bulb logo"
+  },
+  "proComingSoon": {
+    "message": "Pro is coming soon"
+  },
+  "upgrade": {
+    "message": "Upgrade"
+  },
+  "proBenefit": {
+    "message": "Unlock sepia, presets, wider controls, custom colors and site CSS."
+  },
+  "proFeatures": {
+    "message": "Personalize this site"
+  },
+  "proPanelDescription": {
+    "message": "Build a look that feels right on every site."
+  },
+  "themePreset": {
+    "message": "Theme preset"
+  },
+  "selectPreset": {
+    "message": "Choose a theme preset"
+  },
+  "presetNone": {
+    "message": "No preset"
+  },
+  "presetMidnight": {
+    "message": "Midnight"
+  },
+  "presetMidnightDescription": {
+    "message": "Cool, balanced dark surfaces."
+  },
+  "presetSoftDark": {
+    "message": "Soft Dark"
+  },
+  "presetSoftDarkDescription": {
+    "message": "A gentle charcoal palette."
+  },
+  "presetSepiaPaper": {
+    "message": "Sepia Paper"
+  },
+  "presetSepiaPaperDescription": {
+    "message": "Warm paper tones for reading."
+  },
+  "presetHighContrast": {
+    "message": "High Contrast"
+  },
+  "presetHighContrastDescription": {
+    "message": "Crisp contrast for clear edges."
+  },
+  "presetNightReader": {
+    "message": "Night Reader"
+  },
+  "presetNightReaderDescription": {
+    "message": "A warm, low-light reading palette."
+  },
+  "customColors": {
+    "message": "Custom colors"
+  },
+  "backgroundColor": {
+    "message": "Background color"
+  },
+  "textColor": {
+    "message": "Text color"
+  },
+  "resetToPreset": {
+    "message": "Reset to preset"
+  },
+  "customCss": {
+    "message": "Custom CSS"
+  },
+  "customCssDescription": {
+    "message": "Add site-specific CSS rules. Kept on this device and never run as script."
+  },
+  "customCssEnabled": {
+    "message": "Enable custom CSS for this site"
+  },
+  "customCssSize": {
+    "message": "Up to 12 KB. Remote URLs and imports are not allowed."
+  },
+  "customCssInvalid": {
+    "message": "CSS exceeds 12 KB or contains a blocked import, URL, or executable construct."
+  },
+  "extendedRangeBenefit": {
+    "message": "Pro offers wider brightness and contrast ranges."
+  },
+  "plan": {
+    "message": "Plan"
+  },
+  "freePlan": {
+    "message": "Free"
+  },
+  "proPlan": {
+    "message": "Pro"
+  },
+  "freePlanSummary": {
+    "message": "Thoughtful appearance controls for every site."
+  },
+  "proPlanSummary": {
+    "message": "Your local Pro features are enabled on this device."
+  },
+  "licenseKey": {
+    "message": "License key"
+  },
+  "licenseKeyHint": {
+    "message": "License activation is a local demo in this phase."
+  },
+  "licenseKeyPlaceholder": {
+    "message": "Enter a license key"
+  },
+  "activateLicense": {
+    "message": "Activate"
+  },
+  "deactivateLicense": {
+    "message": "Deactivate"
+  },
+  "licenseActivated": {
+    "message": "Pro is active on this device."
+  },
+  "licenseDeactivated": {
+    "message": "This device is now on the Free plan."
+  },
+  "licenseInvalid": {
+    "message": "That demo key is not recognized. Try WEBPAGE-BULB-PRO."
+  },
+  "licenseActivationUnavailable": {
+    "message": "Online license activation is not available yet."
+  },
+  "devPlanSwitch": {
+    "message": "Development plan switch"
+  },
+  "devPlanSwitchHint": {
+    "message": "This local-only control is available in development builds."
+  },
+  "setFreePlan": {
+    "message": "Use Free plan"
+  },
+  "setProPlan": {
+    "message": "Use Pro plan"
+  },
+  "comingSoonNote": {
+    "message": "More ways to personalize are coming later."
+  },
+  "cssBestEffortNote": {
+    "message": "Site styles may override or conflict with custom colors."
+  },
+  "upgradeUnavailable": {
+    "message": "Webpage Bulb Pro is coming soon."
+  },
+  "modeLabelSepia": {
+    "message": "Sepia mode"
+  },
+  "warmth": {
+    "message": "Warmth"
+  },
+  "warmthDescription": {
+    "message": "Adjust warm reading tone from 0 to 100 percent."
+  },
+  "modeSepiaDescription": {
+    "message": "A warm reading tone for the current site."
+  },
+  "licenseKeyRequired": {
+    "message": "Enter a license key first."
+  },
+  "customCssSaved": {
+    "message": "Custom CSS saved."
+  },
+  "saveCustomCss": {
+    "message": "Save CSS"
+  },
+  "webpageBulbDescription": {
+    "message": "Dark mode, light mode and custom themes for any website. Per-site settings, private and local."
   }
 }
