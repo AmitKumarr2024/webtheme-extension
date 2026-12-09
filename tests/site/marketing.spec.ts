@@ -31,6 +31,81 @@ function contrastRatio(foreground: string, background: string): number {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
+test("mini-popup mode buttons receive clicks across their hit areas", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const hitTargets = await page.evaluate(() => {
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(".mini-popup__modes button"),
+    );
+    return buttons.map((button) => {
+      const rect = button.getBoundingClientRect();
+      const points = [
+        {
+          name: "center",
+          x: rect.x + rect.width / 2,
+          y: rect.y + rect.height / 2,
+        },
+        { name: "top-edge", x: rect.x + rect.width / 2, y: rect.y + 1 },
+        { name: "top-left-corner", x: rect.x + 8, y: rect.y + 8 },
+      ];
+      return {
+        label: button.textContent?.trim(),
+        points: points.map((point) => {
+          const target = document.elementFromPoint(point.x, point.y);
+          const hitButton = target?.closest("button");
+          return {
+            ...point,
+            tag: target?.tagName ?? "none",
+            className:
+              typeof target?.className === "string"
+                ? target.className
+                : target?.getAttribute("class"),
+            hitButton: hitButton?.textContent?.trim() ?? null,
+          };
+        }),
+      };
+    });
+  });
+  console.log("mini-popup elementFromPoint:", JSON.stringify(hitTargets));
+  for (const button of hitTargets) {
+    expect(
+      button.points.every((point) => point.hitButton === button.label),
+      `elementFromPoint should hit the ${button.label} button: ${JSON.stringify(button.points)}`,
+    ).toBe(true);
+  }
+
+  const popupButtons = page.locator(".mini-popup__modes button");
+  for (let index = 0; index < (await popupButtons.count()); index += 1) {
+    const popupButton = popupButtons.nth(index);
+    const label = (await popupButton.innerText()).trim();
+    const opposite = label === "Light" ? "Dark" : "Light";
+    const toolbarLabel = `Preview ${opposite.toLowerCase()} mode`;
+    const toolbar = page.locator(".preview-toolbar");
+
+    for (const pointName of ["center", "top-edge", "top-left-corner"]) {
+      await toolbar
+        .getByRole("button", { name: toolbarLabel, exact: true })
+        .click();
+      const box = await popupButton.boundingBox();
+      expect(box).not.toBeNull();
+      const point = {
+        center: { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
+        "top-edge": { x: box!.x + box!.width / 2, y: box!.y + 1 },
+        "top-left-corner": { x: box!.x + 8, y: box!.y + 8 },
+      }[pointName]!;
+      await page.mouse.click(point.x, point.y);
+      await expect(
+        page.getByRole("group", {
+          name: `Sample website in ${label.toLowerCase()} mode`,
+        }),
+      ).toBeVisible();
+    }
+  }
+});
+
 test("hero preview changes between light and dark", async ({ page }) => {
   await page.goto("/");
 
@@ -38,13 +113,58 @@ test("hero preview changes between light and dark", async ({ page }) => {
     name: "Sample website in light mode",
   });
   await expect(preview).toBeVisible();
+  const initialBounds = await preview.boundingBox();
+  const transitionDurations = await preview.evaluate((element) =>
+    getComputedStyle(element)
+      .transitionDuration.split(",")
+      .map(
+        (duration) =>
+          parseFloat(duration) * (duration.trim().endsWith("ms") ? 1 : 1000),
+      ),
+  );
+  expect(transitionDurations).toEqual([200, 200, 200]);
   await page
     .getByRole("button", { name: "Switch preview to dark mode" })
     .click();
-  await expect(
-    page.getByRole("group", { name: "Sample website in dark mode" }),
-  ).toBeVisible();
+  const darkPreview = page.getByRole("group", {
+    name: "Sample website in dark mode",
+  });
+  await expect(darkPreview).toBeVisible();
+  expect(await darkPreview.boundingBox()).toEqual(initialBounds);
   await expect(page.getByText("Previewing dark mode")).toBeVisible();
+});
+
+test("hero brightness control changes the mock page", async ({ page }) => {
+  await page.goto("/");
+
+  const sampleSite = page.locator(".sample-site");
+  const initialFilter = await sampleSite.evaluate(
+    (element) => getComputedStyle(element).filter,
+  );
+  await page.getByLabel("Brightness").press("End");
+  await expect(page.locator(".mini-popup__state")).toContainText(
+    "120% brightness",
+  );
+  await expect
+    .poll(() =>
+      sampleSite.evaluate((element) => getComputedStyle(element).filter),
+    )
+    .not.toBe(initialFilter);
+});
+
+test("hero preview controls respect reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const motion = await page.locator(".mini-popup").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      animationDuration: style.animationDuration,
+      transitionDuration: style.transitionDuration,
+    };
+  });
+  expect(parseFloat(motion.animationDuration)).toBeLessThanOrEqual(0.001);
+  expect(parseFloat(motion.transitionDuration)).toBeLessThanOrEqual(0.001);
 });
 
 test("pricing and extension actions are clearly unavailable", async ({
@@ -81,7 +201,7 @@ test("pricing is transparent that paid plans are unavailable", async ({
   await expect(
     page.getByRole("heading", { name: "Simple Pricing. Better Browsing." }),
   ).toBeVisible();
-  await expect(page.getByText("₹99", { exact: true })).toBeVisible();
+  await expect(page.getByText("₹150", { exact: true })).toBeVisible();
   await expect(page.getByText("₹699", { exact: true })).toBeVisible();
   await expect(
     page.getByText(/checkout and subscriptions are not available yet/i),
@@ -97,7 +217,7 @@ test("FAQ accordion exposes answers and toggles by keyboard", async ({
   await page.goto("/#faq");
 
   const question = page.getByRole("button", {
-    name: "Does WEBPAGE-BULB work on every website?",
+    name: "Does Webpage Bulb work on every website?",
   });
   await expect(question).toHaveAttribute("aria-expanded", "true");
   await question.press("Enter");
@@ -171,6 +291,18 @@ test("footer policy links and static site resources resolve without console erro
     "content",
     /Take control of how you browse/,
   );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://webpage-bulb.readzio-official.workers.dev/",
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    "https://webpage-bulb.readzio-official.workers.dev/",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://webpage-bulb.readzio-official.workers.dev/og-image.png",
+  );
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
     "href",
     "/favicon.svg",
@@ -243,13 +375,123 @@ test("keyboard focus is visible and text contrast holds for both system preferen
   }
 });
 
-test("mobile layout does not overflow horizontally", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/");
+test("responsive layouts fit and primary controls meet touch target size", async ({
+  page,
+}) => {
+  const widthsToCheck = [360, 390, 768, 1280];
 
-  const widths = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    document: document.documentElement.scrollWidth,
-  }));
-  expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+  for (const width of widthsToCheck) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+
+    const layout = await page.evaluate(() => {
+      const selectors = [
+        ".site-header button",
+        ".site-header a",
+        ".hero__actions a",
+        ".mini-popup__modes button",
+        "#preview-brightness",
+        ".faq-question",
+        ".footer-column a",
+        ".footer-bottom a",
+        ".footer-support a",
+      ];
+      const targets = selectors.flatMap((selector) =>
+        Array.from(document.querySelectorAll<HTMLElement>(selector))
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return (
+              rect.width > 0 &&
+              rect.height > 0 &&
+              style.visibility !== "hidden" &&
+              style.display !== "none"
+            );
+          })
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              name:
+                element.getAttribute("aria-label") ||
+                element.textContent?.trim().slice(0, 40) ||
+                element.tagName,
+              width: rect.width,
+              height: rect.height,
+            };
+          }),
+      );
+      return {
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+        popupToolbarBounds: (() => {
+          const popup = document
+            .querySelector(".mini-popup")
+            ?.getBoundingClientRect();
+          const toolbar = document
+            .querySelector(".preview-toolbar")
+            ?.getBoundingClientRect();
+          return popup && toolbar
+            ? {
+                popup: [popup.left, popup.top, popup.right, popup.bottom],
+                toolbar: [
+                  toolbar.left,
+                  toolbar.top,
+                  toolbar.right,
+                  toolbar.bottom,
+                ],
+              }
+            : null;
+        })(),
+        popupToolbarOverlap: (() => {
+          const popup = document
+            .querySelector(".mini-popup")
+            ?.getBoundingClientRect();
+          const toolbar = document
+            .querySelector(".preview-toolbar")
+            ?.getBoundingClientRect();
+          return Boolean(
+            popup &&
+            toolbar &&
+            popup.left < toolbar.right &&
+            popup.right > toolbar.left &&
+            popup.top < toolbar.bottom &&
+            popup.bottom > toolbar.top,
+          );
+        })(),
+        overflowingElements: Array.from(
+          document.querySelectorAll<HTMLElement>("body *"),
+        )
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0 && rect.right > window.innerWidth + 1;
+          })
+          .slice(0, 5)
+          .map((element) => ({
+            element: element.tagName.toLowerCase(),
+            className: element.className,
+            right: Math.round(element.getBoundingClientRect().right),
+          })),
+        targets,
+      };
+    });
+
+    expect(
+      layout.document,
+      `horizontal overflow at ${width}px: ${JSON.stringify(layout.overflowingElements)}`,
+    ).toBeLessThanOrEqual(layout.viewport);
+    expect(
+      layout.popupToolbarOverlap,
+      `popup overlaps toolbar at ${width}px: ${JSON.stringify(layout.popupToolbarBounds)}`,
+    ).toBe(false);
+    for (const target of layout.targets) {
+      expect(
+        target.width,
+        `${target.name} is too narrow at ${width}px`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        target.height,
+        `${target.name} is too short at ${width}px`,
+      ).toBeGreaterThanOrEqual(44);
+    }
+  }
 });

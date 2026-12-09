@@ -19,11 +19,22 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Logo } from "./Brand";
 import { brandIcon } from "./brand-assets";
+import { SupportContact } from "./SupportContact";
+import {
+  CHROME_STORE_URL,
+  formatPrice,
+  PRICING,
+  SUPPORT_EMAIL,
+} from "./site-config";
 
 type Theme = "light" | "dark";
+const extensionCtaLabel = CHROME_STORE_URL
+  ? "Add to Chrome"
+  : "Extension coming soon";
+const extensionCtaHref = CHROME_STORE_URL || "#install";
 
 const highlights = [
   {
@@ -112,8 +123,8 @@ const features = [
 const plans = [
   {
     name: "Free",
-    price: "₹0",
-    period: "forever",
+    price: formatPrice(PRICING.free.amount),
+    period: PRICING.free.period,
     description: "A thoughtful set of everyday appearance controls.",
     features: [
       "Dark, Light, Auto and Off",
@@ -121,14 +132,14 @@ const plans = [
       "Brightness and contrast",
       "Private, local settings",
     ],
-    action: "Extension coming soon",
-    href: "#install",
+    action: extensionCtaLabel,
+    href: extensionCtaHref,
     featured: false,
   },
   {
     name: "Pro Monthly",
-    price: "₹99",
-    period: "/ month",
+    price: formatPrice(PRICING.proMonthly.amount),
+    period: PRICING.proMonthly.period,
     description: "More control, billed monthly when checkout launches.",
     features: [
       "Everything in Free",
@@ -143,8 +154,8 @@ const plans = [
   },
   {
     name: "Pro Yearly",
-    price: "₹699",
-    period: "/ year",
+    price: formatPrice(PRICING.proYearly.amount),
+    period: PRICING.proYearly.period,
     description: "The planned best-value way to personalize the web.",
     features: [
       "Everything in Free",
@@ -161,7 +172,7 @@ const plans = [
 
 const questions = [
   {
-    question: "Does WEBPAGE-BULB work on every website?",
+    question: "Does Webpage Bulb work on every website?",
     answer:
       "It works on many regular HTTP and HTTPS pages, but not every site renders the same way. Browser-protected pages, Chrome Web Store pages, PDF viewers and some local files are unavailable. Iframes, shadow DOM, canvas content and complex layouts may not theme as expected.",
   },
@@ -195,10 +206,21 @@ const questions = [
     answer:
       "No. Webpage Bulb makes no network requests and collects no analytics. Appearance settings stay in Chrome storage on your device.",
   },
+  {
+    question: "How do I contact support?",
+    answer: SUPPORT_EMAIL ? (
+      <>
+        Email us at <SupportContact />.
+      </>
+    ) : (
+      "Support email is not configured yet."
+    ),
+  },
 ];
 
 function BrowserPreview() {
   const [theme, setTheme] = useState<Theme>("light");
+  const [brightness, setBrightness] = useState(100);
 
   function toggleTheme(): void {
     setTheme((current) => (current === "light" ? "dark" : "light"));
@@ -232,6 +254,7 @@ function BrowserPreview() {
           aria-label={`Sample website in ${theme} mode`}
           className={`sample-site sample-site--${theme}`}
           role="group"
+          style={{ filter: `brightness(${brightness}%)` }}
         >
           <div className="sample-nav">
             <span className="sample-wordmark">FIELDNOTES</span>
@@ -271,6 +294,7 @@ function BrowserPreview() {
           <span className="preview-toolbar__label">TRY THE THEME</span>
           <div aria-label="Preview theme" className="theme-toggle">
             <button
+              aria-label="Preview light mode"
               aria-pressed={theme === "light"}
               className={theme === "light" ? "is-active" : ""}
               onClick={() => setTheme("light")}
@@ -289,6 +313,7 @@ function BrowserPreview() {
               <span />
             </button>
             <button
+              aria-label="Preview dark mode"
               aria-pressed={theme === "dark"}
               className={theme === "dark" ? "is-active" : ""}
               onClick={() => setTheme("dark")}
@@ -343,15 +368,22 @@ function BrowserPreview() {
         </div>
         <div className="mini-popup__slider">
           <div className="mini-popup__slider-head">
-            <span>Brightness</span>
-            <span>100%</span>
+            <label htmlFor="preview-brightness">Brightness</label>
+            <output htmlFor="preview-brightness">{brightness}%</output>
           </div>
-          <i>
-            <b />
-          </i>
+          <input
+            id="preview-brightness"
+            max="120"
+            min="60"
+            onChange={(event) =>
+              setBrightness(Number(event.currentTarget.value))
+            }
+            type="range"
+            value={brightness}
+          />
         </div>
         <div aria-live="polite" className="mini-popup__state">
-          Previewing {theme} mode
+          Previewing {theme} mode at {brightness}% brightness
         </div>
       </aside>
 
@@ -371,7 +403,7 @@ function FAQItem({
   onToggle,
 }: {
   question: string;
-  answer: string;
+  answer: ReactNode;
   index: number;
   open: boolean;
   onToggle: () => void;
@@ -459,8 +491,14 @@ export default function App() {
             <a href="#faq" onClick={closeMenu}>
               FAQ
             </a>
-            <a className="nav-cta" href="#install" onClick={closeMenu}>
-              Extension coming soon
+            <a
+              className="nav-cta"
+              href={extensionCtaHref}
+              onClick={closeMenu}
+              rel={CHROME_STORE_URL ? "noopener noreferrer" : undefined}
+              target={CHROME_STORE_URL ? "_blank" : undefined}
+            >
+              {extensionCtaLabel}
               <ArrowUpRight aria-hidden="true" size={14} />
             </a>
           </nav>
@@ -484,8 +522,13 @@ export default function App() {
               Light Mode and personalized appearance controls.
             </p>
             <div className="hero__actions">
-              <a className="button button--primary" href="#install">
-                Extension coming soon
+              <a
+                className="button button--primary"
+                href={extensionCtaHref}
+                rel={CHROME_STORE_URL ? "noopener noreferrer" : undefined}
+                target={CHROME_STORE_URL ? "_blank" : undefined}
+              >
+                {extensionCtaLabel}
                 <ArrowRight aria-hidden="true" size={16} />
               </a>
               <a className="button button--secondary" href="#pricing">
@@ -833,7 +876,15 @@ export default function App() {
             </div>
             <div className="footer-column">
               <h2>Product</h2>
-              <a href="#install">Chrome Web Store — coming soon</a>
+              <a
+                href={CHROME_STORE_URL || "#install"}
+                rel={CHROME_STORE_URL ? "noopener noreferrer" : undefined}
+                target={CHROME_STORE_URL ? "_blank" : undefined}
+              >
+                {CHROME_STORE_URL
+                  ? "Chrome Web Store"
+                  : "Chrome Web Store — coming soon"}
+              </a>
               <a href="#pricing">Pro plans</a>
               <a href="privacy.html">Privacy Policy</a>
               <a href="terms.html">Terms</a>
@@ -841,7 +892,7 @@ export default function App() {
             </div>
             <div className="footer-column footer-support">
               <h2>Say hello</h2>
-              <small>Support email is not configured yet.</small>
+              <SupportContact />
             </div>
           </div>
           <div className="footer-bottom">

@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:site": "vite --config vite.site.config.ts --host 127.0.0.1",
-    "build:site": "vite build --config vite.site.config.ts",
+    "build:site": "node scripts/generate-site-og.mjs && vite build --config vite.site.config.ts",
     "preview:site": "vite preview --config vite.site.config.ts",
+    "predeploy:site": "node scripts/check-site-predeploy.mjs",
     "build": "node scripts/build.mjs && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs",
     "build:pro": "node scripts/build.mjs pro && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs pro",
     "build:free": "node scripts/build.mjs free && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs free",

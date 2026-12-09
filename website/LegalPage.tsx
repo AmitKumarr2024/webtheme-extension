@@ -1,4 +1,5 @@
 import { Logo } from "./Brand";
+import { SupportContact } from "./SupportContact";
 
 type LegalDocument = "privacy" | "terms" | "refunds";
 
@@ -41,7 +42,7 @@ function PrivacyContent() {
         release, they may remain in local storage but are ignored by this build.
       </p>
       <p className="legal-notice">
-        A verified support contact has not been published yet.
+        <SupportContact />
       </p>
     </>
   );
@@ -68,7 +69,9 @@ function TermsContent() {
         currently offered through this website.
       </p>
       <h2>Contact</h2>
-      <p>A verified support contact has not been published yet.</p>
+      <p>
+        <SupportContact />
+      </p>
     </>
   );
 }
@@ -85,7 +88,9 @@ function RefundContent() {
         published here and shown before any checkout is enabled. Do not send
         payment for a plan based on the pricing preview.
       </p>
-      <p>A verified support contact has not been published yet.</p>
+      <p>
+        <SupportContact />
+      </p>
     </>
   );
 }

@@ -125,6 +125,7 @@ a:focus-visible {
 
 .brand {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   gap: 10px;
   flex: 0 0 auto;
@@ -156,6 +157,10 @@ a:focus-visible {
 }
 
 .main-nav > a:not(.nav-cta) {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
   color: #b4aec2;
   font-size: 13px;
   transition: color 160ms ease;
@@ -168,7 +173,7 @@ a:focus-visible {
 
 .nav-cta {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 44px;
   align-items: center;
   gap: 9px;
   padding: 0 17px;
@@ -196,8 +201,9 @@ a:focus-visible {
 
 .mobile-menu-toggle {
   display: none;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--line);
@@ -342,6 +348,7 @@ a:focus-visible {
 
 .preview-stage {
   position: relative;
+  overflow: clip;
   min-width: 0;
   padding: 22px 10px 58px 18px;
 }
@@ -483,8 +490,9 @@ a:focus-visible {
   min-height: 352px;
   padding: 0 8.5%;
   transition:
-    background-color 260ms ease,
-    color 260ms ease;
+    background-color 200ms ease,
+    color 200ms ease,
+    filter 200ms ease;
 }
 
 .sample-site--light {
@@ -692,7 +700,7 @@ a:focus-visible {
 
 .theme-toggle > button:not(.theme-toggle__switch) {
   display: flex;
-  min-height: 29px;
+  min-height: 44px;
   align-items: center;
   gap: 5px;
   padding: 0 9px;
@@ -712,31 +720,45 @@ a:focus-visible {
 }
 
 .theme-toggle__switch {
-  position: relative;
-  width: 30px;
-  height: 16px;
-  padding: 2px;
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
   border-radius: 999px;
-  background: #595066;
+  background: transparent;
   cursor: pointer;
-  transition: background 180ms ease;
 }
 
 .theme-toggle__switch span {
+  position: relative;
   display: block;
+  width: 30px;
+  height: 16px;
+  border-radius: 999px;
+  background: #595066;
+  transition: background-color 180ms ease;
+}
+
+.theme-toggle__switch span::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
-  transition: transform 220ms var(--ease);
+  content: "";
+  transition: transform 200ms var(--ease);
 }
 
-.sample-site--dark ~ .preview-toolbar .theme-toggle__switch {
+.sample-site--dark ~ .preview-toolbar .theme-toggle__switch span {
   background: var(--purple);
 }
 
-.theme-toggle__switch[aria-pressed="true"] span {
+.theme-toggle__switch[aria-pressed="true"] span::after {
   transform: translateX(14px);
 }
 
@@ -744,7 +766,7 @@ a:focus-visible {
   position: absolute;
   z-index: 2;
   right: -5px;
-  bottom: 35px;
+  bottom: 140px;
   width: 210px;
   padding: 13px;
   border: 1px solid rgb(255 255 255 / 15%);
@@ -756,7 +778,6 @@ a:focus-visible {
     0 22px 50px rgb(0 0 0 / 42%),
     0 0 0 5px rgb(255 255 255 / 3%);
   animation: popup-float 5s ease-in-out infinite;
-  pointer-events: none;
 }
 
 .mini-popup__top,
@@ -839,7 +860,7 @@ a:focus-visible {
 
 .mini-popup__modes button {
   display: flex;
-  height: 31px;
+  min-height: 44px;
   flex: 1;
   align-items: center;
   justify-content: center;
@@ -871,21 +892,49 @@ a:focus-visible {
   font-size: 8px;
 }
 
-.mini-popup__slider i {
+.mini-popup__slider input {
   display: block;
   width: 100%;
-  height: 3px;
-  margin: 9px 0 1px;
+  height: 45px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mini-popup__slider input::-webkit-slider-runnable-track {
+  height: 4px;
   border-radius: 99px;
   background: #3a344a;
 }
 
-.mini-popup__slider i b {
-  display: block;
-  width: 72%;
-  height: 100%;
-  border-radius: inherit;
+.mini-popup__slider input::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  appearance: none;
+  border: 2px solid #e6dcff;
+  border-radius: 50%;
   background: linear-gradient(90deg, var(--purple), #b296ff);
+}
+
+.mini-popup__slider input::-moz-range-track {
+  height: 4px;
+  border-radius: 99px;
+  background: #3a344a;
+}
+
+.mini-popup__slider input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #e6dcff;
+  border-radius: 50%;
+  background: var(--purple);
+}
+
+.mini-popup__slider input:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: -2px;
 }
 
 .mini-popup__state {
@@ -1532,6 +1581,7 @@ a:focus-visible {
 
 .faq-intro > a {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   gap: 8px;
   color: #c5afff;
@@ -1736,6 +1786,8 @@ a:focus-visible {
 
 .footer-column a {
   display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
   align-items: center;
   gap: 4px;
   color: #8f899e;
@@ -1743,11 +1795,22 @@ a:focus-visible {
   transition: color 160ms ease;
 }
 
-.footer-support small {
+.footer-support small,
+.footer-support > span,
+.footer-support > a {
   max-width: 180px;
   color: #706a7d;
   font-size: 8px;
   line-height: 1.6;
+}
+
+.footer-support > a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: #c3aaff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-bottom {
@@ -1762,6 +1825,10 @@ a:focus-visible {
 }
 
 .footer-bottom a {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
   color: #aaa2b7;
 }
 
@@ -1778,6 +1845,9 @@ a:focus-visible {
 }
 
 .legal-header a:last-child {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   color: #b9a2ff;
   font-size: 11px;
 }
@@ -1861,6 +1931,7 @@ a:focus-visible {
 
   .mini-popup {
     right: -9px;
+    bottom: 140px;
     width: 190px;
   }
 
@@ -1955,7 +2026,7 @@ a:focus-visible {
 
   .mini-popup {
     right: -2px;
-    bottom: 29px;
+    bottom: 100px;
     width: 200px;
   }
 
@@ -2223,28 +2294,16 @@ a:focus-visible {
   }
 
   .theme-toggle > button:not(.theme-toggle__switch) {
-    min-height: 27px;
+    min-height: 44px;
     gap: 3px;
     padding-inline: 6px;
     font-size: 8px;
   }
 
-  .theme-toggle__switch {
-    width: 26px;
-  }
-
-  .theme-toggle__switch span {
-    width: 10px;
-    height: 10px;
-  }
-
-  .theme-toggle__switch[aria-pressed="true"] span {
-    transform: translateX(12px);
-  }
-
   .mini-popup {
     right: 2px;
-    bottom: 27px;
+    top: 52px;
+    bottom: auto;
     width: 164px;
     padding: 9px;
     border-radius: 13px;
@@ -2269,7 +2328,7 @@ a:focus-visible {
   }
 
   .mini-popup__modes button {
-    height: 27px;
+    min-height: 44px;
     font-size: 7px;
   }
 
@@ -2314,7 +2373,7 @@ a:focus-visible {
   }
 
   .faq-question {
-    min-height: 58px;
+    min-height: 62px;
     font-size: 11px;
   }
 
