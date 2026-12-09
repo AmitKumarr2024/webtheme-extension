@@ -1,6 +1,7 @@
 import { RotateCcw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { usePlan } from "@shared/entitlement/usePlan";
+import type { Plan } from "@shared/entitlement";
 import { t } from "@shared/i18n";
 import { createDefaultSettings } from "@shared/storage";
 import { ModeSelector } from "@shared/ui/ModeSelector";
@@ -13,8 +14,19 @@ import { SavedSites } from "./components/SavedSites";
 import type { AppearanceMode, SettingsData } from "@shared/types";
 
 export default function App() {
-  const { settings, status, writeFailed, saveSettings } = useSettings();
+  if (__FREE_RELEASE__) {
+    return <OptionsContent plan="free" />;
+  }
+  return <ProOptionsContent />;
+}
+
+function ProOptionsContent() {
   const license = usePlan();
+  return <OptionsContent plan={license.plan} />;
+}
+
+function OptionsContent({ plan }: { plan: Plan }) {
+  const { settings, status, writeFailed, saveSettings } = useSettings();
   const [confirmReset, setConfirmReset] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
@@ -107,7 +119,7 @@ export default function App() {
 
   const version = chrome.runtime.getManifest().version;
   const globalMode =
-    license.plan === "free" && settings.global.defaultMode === "sepia"
+    plan === "free" && settings.global.defaultMode === "sepia"
       ? "auto"
       : settings.global.defaultMode;
 
@@ -119,7 +131,7 @@ export default function App() {
             alt=""
             aria-hidden="true"
             className="options-logo"
-            src={chrome.runtime.getURL("icons/webpage-bulb.svg")}
+            src={chrome.runtime.getURL("icons/icon128.png")}
           />
           <div>
             <p className="options-eyebrow">{t("appName")}</p>
@@ -162,23 +174,25 @@ export default function App() {
           <ModeSelector
             label={t("globalDefaultMode")}
             onChange={(mode) => void setGlobalMode(mode)}
-            proEnabled={license.plan === "pro"}
+            proEnabled={plan === "pro"}
             value={globalMode}
           />
         </div>
       </section>
 
-      <PlanCard />
+      {!__FREE_RELEASE__ && <PlanCard />}
 
       <SavedSites
         global={settings.global}
         onClear={clearSiteSettings}
         onModeChange={(hostname, mode) => void setSiteMode(hostname, mode)}
         onRemove={(hostname) => void setSiteMode(hostname, undefined)}
-        onRequestCssAccess={(hostname) =>
-          void requestSavedSiteStyleAccess(hostname)
+        onRequestCssAccess={
+          __FREE_RELEASE__
+            ? undefined
+            : (hostname) => void requestSavedSiteStyleAccess(hostname)
         }
-        plan={license.plan}
+        plan={plan}
         sites={settings.sites}
       />
 

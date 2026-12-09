@@ -1,6 +1,6 @@
 import { ArrowUpRight, Command, Copy, RotateCcw, SunMoon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { canUse } from "@shared/entitlement";
+import type { Plan } from "@shared/entitlement";
 import { usePlan } from "@shared/entitlement/usePlan";
 import { localizedMode, t } from "@shared/i18n";
 import { resolveSettings } from "@shared/storage";
@@ -41,8 +41,19 @@ function getSupportedHostname(tabUrl: string): string | undefined {
 }
 
 export default function App() {
-  const { settings, status, writeFailed, saveSettings } = useSettings();
+  if (__FREE_RELEASE__) {
+    return <PopupContent plan="free" />;
+  }
+  return <ProPopupContent />;
+}
+
+function ProPopupContent() {
   const license = usePlan();
+  return <PopupContent plan={license.plan} />;
+}
+
+function PopupContent({ plan }: { plan: Plan }) {
+  const { settings, status, writeFailed, saveSettings } = useSettings();
   const [currentSite, setCurrentSite] = useState<CurrentSite | null>(null);
   const [tabStatus, setTabStatus] = useState<TabStatus>("loading");
   const [shortcut, setShortcut] = useState("");
@@ -128,7 +139,7 @@ export default function App() {
   }
 
   async function saveMode(mode: SiteSettings["mode"]): Promise<void> {
-    if (mode && (mode !== "sepia" || canUse("sepiaMode", license.plan))) {
+    if (mode && (mode !== "sepia" || plan === "pro")) {
       await updateCurrentSite({ enabled: true, mode });
     }
   }
@@ -205,10 +216,10 @@ export default function App() {
     );
   }
 
-  const config = resolveSettings(settings, currentSite.hostname, license.plan);
+  const config = resolveSettings(settings, currentSite.hostname, plan);
   const siteSettings = settings.sites[currentSite.hostname] ?? {};
   const controlsDisabled = !settings.global.enabled;
-  const proEnabled = license.plan === "pro";
+  const proEnabled = plan === "pro";
   const iconUrl =
     currentSite.tab.favIconUrl && !faviconFailed
       ? currentSite.tab.favIconUrl
@@ -222,7 +233,7 @@ export default function App() {
             alt=""
             aria-hidden="true"
             className="popup-brand__logo"
-            src={chrome.runtime.getURL("icons/webpage-bulb.svg")}
+            src={chrome.runtime.getURL("icons/icon128.png")}
           />
           <span>{t("extensionName")}</span>
         </div>
@@ -326,14 +337,16 @@ export default function App() {
         </div>
       </section>
 
-      <ProSiteControls
-        config={config}
-        enabled={!controlsDisabled}
-        hostname={currentSite.hostname}
-        onSave={updateCurrentSite}
-        plan={license.plan}
-        site={siteSettings}
-      />
+      {!__FREE_RELEASE__ && (
+        <ProSiteControls
+          config={config}
+          enabled={!controlsDisabled}
+          hostname={currentSite.hostname}
+          onSave={updateCurrentSite}
+          plan={plan}
+          site={siteSettings}
+        />
+      )}
 
       <section aria-labelledby="shortcut-heading" className="popup-shortcut">
         <div aria-hidden="true" className="popup-shortcut__icon">

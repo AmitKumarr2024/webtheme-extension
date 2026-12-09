@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 const developmentEnvironment = {
   "import.meta.env.DEV": "true",
   "import.meta.env.PROD": "false",
+  __FREE_RELEASE__: JSON.stringify(process.env.VITE_RELEASE_CHANNEL === "free"),
 };
 
 await build({

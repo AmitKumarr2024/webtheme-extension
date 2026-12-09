@@ -13,7 +13,7 @@ interface SavedSitesProps {
   sites: Record<string, SiteSettings>;
   onModeChange: (hostname: string, mode: SiteSettings["mode"]) => void;
   onRemove: (hostname: string) => void;
-  onRequestCssAccess: (hostname: string) => void;
+  onRequestCssAccess?: (hostname: string) => void;
   onClear: () => Promise<boolean>;
 }
 
@@ -92,6 +92,7 @@ export function SavedSites({
                   value={config.mode}
                 />
                 {plan === "pro" &&
+                  onRequestCssAccess &&
                   (sites[hostname].presetId ||
                     sites[hostname].backgroundColor ||
                     sites[hostname].textColor ||

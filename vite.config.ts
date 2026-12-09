@@ -7,6 +7,11 @@ export default defineConfig({
   root: "src",
   publicDir: "../public",
   plugins: [react(), tailwindcss()],
+  define: {
+    __FREE_RELEASE__: JSON.stringify(
+      process.env.VITE_RELEASE_CHANNEL === "free",
+    ),
+  },
   resolve: {
     alias: {
       "@shared": resolve(process.cwd(), "src/shared"),

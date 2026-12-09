@@ -22,6 +22,13 @@ production build, run:
 npm run build
 ```
 
+`npm run build` (or `npm run build:pro`) builds the internal Pro-capable
+channel. For the first Chrome Web Store release, use `npm run build:free` or
+`npm run package:release`. The free build has no license UI or Pro controls,
+ignores stored Pro-only settings, and removes `scripting` and optional host
+permissions from its generated manifest. The submitted ZIP is always built
+from the free channel.
+
 ## Load in Chrome
 
 1. Open `chrome://extensions`.
@@ -33,24 +40,17 @@ npm run build
 
 ## Permission justification
 
-The extension declares `storage`, `activeTab`, `commands`, and `scripting`.
+The free-only release manifest requests `storage`, `activeTab`, and `commands`.
 Its content script matches HTTP and HTTPS pages so saved appearance preferences
 can apply automatically at page start. Chrome may treat these broad content
-script match patterns as broad site access and review them more strictly.
+script match patterns as broad site access and review them more strictly. The
+free build does not request `scripting`, optional host permissions, or site
+access for CSS injection.
 
-Chrome's `scripting.insertCSS` also requires granted access to the target
-host. The extension therefore declares broad patterns under
-`optional_host_permissions`, but asks only for the current hostname's HTTP and
-HTTPS origins when a Pro preset, custom color, or custom CSS is saved. The
-prompt is optional and explains that access is needed to apply styles on future
-visits. Without that grant, those saved styles are not applied. After access is
-granted, the service worker reapplies styles on navigation and settings changes
-without requiring the popup to be opened. Imported site styles can be granted
-from their saved-site row in Options.
-
-The `scripting` permission is used only for Chrome's user-origin CSS injection
-and removal. It does not execute JavaScript or relax a page's Content Security
-Policy. The extension makes no network requests and collects or sends no data.
+The internal Pro-capable build also declares `scripting` and optional HTTP/HTTPS
+host patterns. It asks for exact-site access only when a user saves Pro CSS or
+custom styles. That channel is not used for the first Store submission. Neither
+channel makes network requests or collects or sends browsing data.
 
 The content script runs only in the top frame (`all_frames: false`) to avoid
 double-inverting nested frames. Iframes are not themed in this phase.
@@ -88,16 +88,14 @@ only the active tab's browser-provided favicon. No extension code makes network
 requests. There is no analytics, backend, payment provider, or remote license
 validation.
 
-## Pro and local license demo
+## Internal Pro-capable build (not for the first Store submission)
 
-The Free plan supports the existing light, dark, auto, and off modes. Pro
-Features are locally gated and include sepia/warmth, five theme presets,
-best-effort custom colors, per-site custom CSS, and wider brightness/contrast
-ranges. The options page includes a local mock license provider. In development,
-the demo key `WEBPAGE-BULB-PRO` activates Pro; the development plan switch is
-compiled out of production builds. This is not a secure license system:
-client-side gating can be bypassed, and real enforcement requires server-side
-license validation when a provider is added later.
+The internal Pro-capable channel retains sepia/warmth, five theme presets,
+best-effort custom colors, per-site custom CSS, wider brightness/contrast
+ranges, and the local license demo for development. It is built with
+`npm run build:pro`; it is not the first Store release. This is not a secure
+license system: client-side gating can be bypassed, and real enforcement would
+require server-side license validation.
 
 Custom CSS is limited to 12 KB and blocks imports, external URLs, and executable
 CSS constructs. It is injected with the Chrome scripting API at user origin,
@@ -107,9 +105,10 @@ may not replace site-specific backgrounds or text colors. Use **Reset to
 preset** to discard manual color overrides and return to the selected preset's
 values.
 
-To regenerate the source-authored bulb PNG icons, run `npm run icons:generate`.
-The split-light/dark bulb SVG is retained in `public/icons/`; the `sharp`
-rasterizer is dev-only and is not included in extension output.
+`public/icons/Icon.png` is the main brand source used by the manifest, toolbar
+action, popup, and options page. Run `npm run icons:generate` to recreate the
+16/32/48/128 px PNG variants; the `sharp` rasterizer is dev-only and is not
+included in extension output.
 
 Dark mode is applied early at `document_start`, then corrected after
 `DOMContentLoaded` if dark-page detection finds the site is already dark. An
@@ -126,21 +125,24 @@ npm run test
 npx playwright install chromium
 npm run test:e2e
 npm run build
+npm run build:free
 npm audit
 npm run package:release
 ```
 
-`npm run build` also checks that `dist/content.js` is one self-contained
-classic script without module imports/exports or dynamic imports. The extension
-has no backend or remote code.
+Both production channels check that `dist/content.js` is one self-contained
+classic script without module imports/exports or dynamic imports. The free
+channel also fails the build if its output contains local mock license code,
+the demo key, Pro UI copy, or site CSS permission/injection code.
 
 `npm run test:e2e` builds a development test extension into `dist/` and launches
 headed Chromium with local-only fixtures. Extensions are not reliably available
 in the old headless shell; Linux CI needs a display server such as Xvfb. The
 E2E build grants host access only to the local `127.0.0.1` fixture origin. Run
-`npm run build` again before loading `dist/` or creating a release.
+`npm run build:free` before loading `dist/` for Store review; `package:release`
+also builds the free channel before zipping.
 
-`npm run screenshots:store` generates three fixture screenshots at the
+`npm run screenshots:store` builds the free channel and generates three fixture screenshots at the
 Chrome Web Store's 1280 x 800 px size in `docs/store/screenshots/`.
 `npm run package:release` creates and verifies
 `release/webpage-bulb-<manifest version>.zip`. Before each submission, bump the

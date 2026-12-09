@@ -1,29 +1,32 @@
-# Permission justification
+# Permission justification — free-only Store release
 
-The manifest declares `storage`, `activeTab`, `commands`, and `scripting`.
-There is no `tabs` permission or required `host_permissions` entry. The
-extension declares `optional_host_permissions` for HTTP and HTTPS sites and
-requests only the exact site's origins when a user enables Pro CSS/color/preset
-styles.
+The submitted free-only manifest declares exactly these `permissions`:
+`storage`, `activeTab`, and `commands`. It declares no `scripting`,
+`host_permissions`, or `optional_host_permissions` entry. Submit the archive
+from `npm run package:release`; the source manifest contains additional access
+for the separate internal Pro-capable build.
 
-| Permission / access                                       | Why it is requested                                                                                                                                                                                                    | What it is not used for                                                                                                                                                                                                     |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                                 | Stores versioned appearance preferences and the local license/demo state in `chrome.storage.local`; temporary tab CSS bookkeeping uses `chrome.storage.session`.                                                       | No remote synchronization or transmission.                                                                                                                                                                                  |
-| `activeTab`                                               | Lets the popup use the currently active tab's URL/title/favicon after the user opens the extension, and provides temporary access associated with the user gesture.                                                    | No background history access.                                                                                                                                                                                               |
-| `commands`                                                | Registers the user-invoked keyboard shortcut that toggles the current site's stored mode.                                                                                                                              | No keyboard logging.                                                                                                                                                                                                        |
-| `scripting`                                               | Inserts and removes sanitized, user-authored CSS at Chrome's user style origin, including on strict-CSP pages.                                                                                                         | No JavaScript is injected or executed.                                                                                                                                                                                      |
-| `content_scripts.matches` (`http://*/*`, `https://*/*`)   | Runs the small theme content script at `document_start` so saved site preferences apply automatically on ordinary web pages. This broad access is core to the extension's single purpose.                              | No access to browser-internal pages, Chrome Web Store pages, or PDF viewer pages; no requests or page data are collected.                                                                                                   |
-| `optional_host_permissions` (`http://*/*`, `https://*/*`) | Declares origins that can be requested for `scripting.insertCSS`. When a user saves a preset, custom color, or custom CSS, the popup or Options page requests only `http://<that-host>/*` and `https://<that-host>/*`. | These optional origins are not granted at installation or requested for ordinary filter modes. A denied request leaves newly edited style data unsaved; imported styles remain stored but inactive until access is granted. |
+| Permission / access                                     | Why it is requested                                                                                                                                                  | What it is not used for                                                                                            |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `storage`                                               | Stores versioned appearance settings and per-site preferences in `chrome.storage.local`.                                                                             | No remote synchronization or transmission.                                                                         |
+| `activeTab`                                             | Lets the popup read the active tab's URL/title/favicon after the user opens it, for the current-site display.                                                        | No background browsing-history access.                                                                             |
+| `commands`                                              | Registers the user-invoked shortcut that toggles the current site's stored mode.                                                                                     | No keyboard logging.                                                                                               |
+| `content_scripts.matches` (`http://*/*`, `https://*/*`) | Runs the small theme content script at `document_start` so saved preferences apply automatically on ordinary HTTP/HTTPS pages. This broad access is core to purpose. | No access to browser-internal pages, Web Store pages, or PDF viewer pages; no requests or page data are collected. |
 
-The broad HTTP/HTTPS match patterns are declared in `content_scripts.matches`
-rather than as a required `host_permissions` entry. Chrome can still show a
-site-access warning and may apply stricter Chrome Web Store review. The separate
-optional patterns exist because Chromium denied `scripting.insertCSS` for
-automatically loaded pages without granted host access during local E2E
-verification. Once the user grants access to a site, CSS is reapplied on
-navigation and settings changes without opening the popup. Custom CSS is only
-processed as CSS and is limited and sanitized before injection.
+The broad HTTP/HTTPS patterns are declared in `content_scripts.matches` to
+support automatic per-site appearance settings. Chrome may show a site-access
+warning and may apply stricter Web Store review. The free channel does not
+inject custom CSS, request optional host access, access `chrome.scripting`, or
+read license state. Imported Pro-only settings are retained only as local data
+and are ignored by this build.
 
 The content script is top-frame-only (`all_frames: false`); nested frames are
 not themed. Users can restrict the extension's site access in Chrome, but
 automatic theming will then be unavailable on restricted sites.
+
+## Separate internal Pro-capable build
+
+The non-Store `build:pro` channel retains `scripting` and optional HTTP/HTTPS
+host patterns to support user-authored CSS. It requests exact-site host access
+only after a user action. Those permissions are absent from the free-only
+submission artifact.

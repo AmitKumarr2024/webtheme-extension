@@ -28,8 +28,8 @@ export async function toggleSiteTheme(
   }
 
   const settings = await readSettings();
-  const license = await readLicenseState();
-  const current = resolveSettings(settings, pageUrl.hostname, license.plan);
+  const plan = __FREE_RELEASE__ ? "free" : (await readLicenseState()).plan;
+  const current = resolveSettings(settings, pageUrl.hostname, plan);
   settings.sites[pageUrl.hostname] = {
     ...settings.sites[pageUrl.hostname],
     enabled: true,

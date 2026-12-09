@@ -6,14 +6,17 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs",
+    "build:pro": "node scripts/build.mjs pro && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs pro",
+    "build:free": "node scripts/build.mjs free && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs free",
     "build:e2e": "node scripts/build-e2e.mjs && node scripts/check-content-bundle.mjs",
+    "build:e2e:free": "node scripts/build-e2e.mjs free && node scripts/check-content-bundle.mjs",
     "icons:generate": "node scripts/generate-icons.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
     "test": "vitest run",
-    "test:e2e": "npm run build:e2e && playwright test",
-    "screenshots:store": "npm run build && playwright test tests/e2e/store-screenshots.spec.ts",
-    "package:release": "npm run build && node scripts/package-release.mjs"
+    "test:e2e": "npm run build:e2e && playwright test tests/e2e/extension.spec.ts tests/e2e/store-screenshots.spec.ts && npm run build:e2e:free && playwright test tests/e2e/free-release.spec.ts",
+    "screenshots:store": "npm run build:free && playwright test tests/e2e/store-screenshots.spec.ts",
+    "package:release": "npm run build:free && node scripts/package-release.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

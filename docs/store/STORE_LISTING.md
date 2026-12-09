@@ -21,8 +21,13 @@ not supported.
 
 Settings stay in Chrome's local extension storage. The extension does not
 collect analytics, make network requests, or send browsing or settings data to a
-server. Pro controls are present as a preview, but this release has no purchase
-or online license activation.
+server. This free release has no license-key field, upgrade controls, payment
+flow, or online license activation.
+
+The free release requests storage for local preferences, active-tab access for
+the popup's current-site display, and commands for its keyboard shortcut. It
+does not request the scripting permission or optional site access for custom
+CSS.
 
 ## Listing assets
 

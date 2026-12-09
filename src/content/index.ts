@@ -7,13 +7,14 @@ import {
   resolveSettings,
   sanitizeSettings,
 } from "@shared/storage";
+import type { Plan } from "@shared/entitlement";
 import type { SettingsData } from "@shared/types";
 
 const engine = new FilterEngine(document, window);
 let settingsRevision = 0;
 let licenseRevision = 0;
 let currentSettings: SettingsData | undefined;
-let currentPlan: "free" | "pro" = "free";
+let currentPlan: Plan = "free";
 
 function applyCurrentSettings(): void {
   if (!currentSettings) {
@@ -46,7 +47,7 @@ try {
       const newSettings: unknown = changes[STORAGE_KEYS.settings].newValue;
       currentSettings = sanitizeSettings(newSettings);
     }
-    if (changes[STORAGE_KEYS.license]) {
+    if (!__FREE_RELEASE__ && changes[STORAGE_KEYS.license]) {
       licenseRevision += 1;
       const newLicense: unknown = changes[STORAGE_KEYS.license].newValue;
       currentPlan = sanitizeLicenseState(newLicense).plan;
@@ -59,7 +60,10 @@ try {
 
 const initialSettingsRevision = settingsRevision;
 const initialLicenseRevision = licenseRevision;
-void Promise.allSettled([readSettings(), readLicenseState()]).then(
+const initialPlanPromise: Promise<Plan> = __FREE_RELEASE__
+  ? Promise.resolve("free")
+  : readLicenseState().then((license) => license.plan);
+void Promise.allSettled([readSettings(), initialPlanPromise]).then(
   (results) => {
     if (settingsRevision === initialSettingsRevision) {
       currentSettings =
@@ -69,7 +73,7 @@ void Promise.allSettled([readSettings(), readLicenseState()]).then(
     }
     if (licenseRevision === initialLicenseRevision) {
       currentPlan =
-        results[1].status === "fulfilled" ? results[1].value.plan : "free";
+        results[1].status === "fulfilled" ? results[1].value : "free";
     }
     applyCurrentSettings();
   },
