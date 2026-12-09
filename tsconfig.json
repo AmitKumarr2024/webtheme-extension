@@ -21,8 +21,12 @@
   "include": [
     "src",
     "tests/e2e/**/*.ts",
+    "tests/site/**/*.ts",
     "playwright.config.ts",
+    "playwright.site.config.ts",
     "vite.config.ts",
+    "vite.site.config.ts",
+    "website/**/*.tsx",
     "eslint.config.js"
   ]
 }

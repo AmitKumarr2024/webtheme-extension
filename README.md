@@ -29,6 +29,24 @@ ignores stored Pro-only settings, and removes `scripting` and optional host
 permissions from its generated manifest. The submitted ZIP is always built
 from the free channel.
 
+## Marketing website
+
+The standalone marketing site lives in `website/` and builds independently of
+the extension:
+
+```sh
+npm run dev:site
+npm run build:site
+npm run preview:site
+npm run test:site
+```
+
+Its production output is `site-dist/`; it does not change the extension's
+`dist/` output. The site currently presents Pro prices as planned only: there
+is no checkout, paid subscription, or activation flow. The Chrome Web Store
+listing and `support@example.com` contact are placeholders and must be replaced
+before launch.
+
 ## Load in Chrome
 
 1. Open `chrome://extensions`.

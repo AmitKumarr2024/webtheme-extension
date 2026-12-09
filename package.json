@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "dev:site": "vite --config vite.site.config.ts --host 127.0.0.1",
+    "build:site": "vite build --config vite.site.config.ts",
+    "preview:site": "vite preview --config vite.site.config.ts",
     "build": "node scripts/build.mjs && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs",
     "build:pro": "node scripts/build.mjs pro && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs pro",
     "build:free": "node scripts/build.mjs free && node scripts/check-content-bundle.mjs && node scripts/check-production-bundle.mjs free",
@@ -14,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
     "test": "vitest run",
+    "test:site": "playwright test --config playwright.site.config.ts",
     "test:e2e": "npm run build:e2e && playwright test tests/e2e/extension.spec.ts tests/e2e/store-screenshots.spec.ts && npm run build:e2e:free && playwright test tests/e2e/free-release.spec.ts",
     "screenshots:store": "npm run build:free && playwright test tests/e2e/store-screenshots.spec.ts",
     "package:release": "npm run build:free && node scripts/package-release.mjs"
