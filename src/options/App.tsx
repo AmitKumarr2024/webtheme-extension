@@ -1,0 +1,208 @@
+import { RotateCcw, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { t } from "@shared/i18n";
+import { createDefaultSettings } from "@shared/storage";
+import { ModeSelector } from "@shared/ui/ModeSelector";
+import { Switch } from "@shared/ui/Switch";
+import { useSettings } from "@shared/ui/useSettings";
+import { ImportExportPanel } from "./components/ImportExportPanel";
+import { SavedSites } from "./components/SavedSites";
+import type { AppearanceMode, SettingsData } from "@shared/types";
+
+export default function App() {
+  const { settings, status, writeFailed, saveSettings } = useSettings();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+
+  async function commit(next: SettingsData): Promise<boolean> {
+    const saved = await saveSettings(next);
+    setAnnouncement(saved ? t("settingsSaved") : "");
+    return saved;
+  }
+
+  async function setGlobalMode(mode: AppearanceMode): Promise<void> {
+    if (settings) {
+      await commit({
+        ...settings,
+        global: { ...settings.global, defaultMode: mode },
+      });
+    }
+  }
+
+  async function setGlobalEnabled(enabled: boolean): Promise<void> {
+    if (settings) {
+      await commit({
+        ...settings,
+        global: { ...settings.global, enabled },
+      });
+    }
+  }
+
+  async function setSiteMode(
+    hostname: string,
+    mode: AppearanceMode | undefined,
+  ): Promise<void> {
+    if (!settings) {
+      return;
+    }
+    const current = settings.sites[hostname] ?? {};
+    const sites = { ...settings.sites };
+    if (mode === undefined) {
+      delete sites[hostname];
+    } else {
+      sites[hostname] = { ...current, enabled: true, mode };
+    }
+    await commit({ ...settings, sites });
+  }
+
+  async function clearSiteSettings(): Promise<boolean> {
+    if (!settings) {
+      return false;
+    }
+    return commit({ ...settings, sites: {} });
+  }
+
+  async function resetEverything(): Promise<void> {
+    if (await commit(createDefaultSettings())) {
+      setConfirmReset(false);
+    }
+  }
+
+  async function importSettings(imported: SettingsData): Promise<boolean> {
+    return commit(imported);
+  }
+
+  if (status === "loading") {
+    return (
+      <main className="options-state" role="status">
+        {t("loading")}
+      </main>
+    );
+  }
+
+  if (status === "error" || !settings) {
+    return (
+      <main className="options-state" role="alert">
+        {t("settingsUnavailable")}
+      </main>
+    );
+  }
+
+  const version = chrome.runtime.getManifest().version;
+
+  return (
+    <main className="options-page">
+      <header className="options-header">
+        <div className="options-header__brand">
+          <span aria-hidden="true" className="options-logo">
+            <ShieldCheck size={20} />
+          </span>
+          <div>
+            <p className="options-eyebrow">{t("appName")}</p>
+            <h1>{t("extensionName")}</h1>
+          </div>
+        </div>
+        <p className="options-header__tagline">{t("optionsTagline")}</p>
+      </header>
+
+      <div aria-live="polite" className="sr-only" role="status">
+        {announcement}
+      </div>
+      {writeFailed && (
+        <p className="options-error" role="alert">
+          {t("settingsWriteFailed")}
+        </p>
+      )}
+
+      <section
+        aria-labelledby="global-settings-heading"
+        className="options-card ui-card"
+      >
+        <div className="options-card__header">
+          <div>
+            <h2 id="global-settings-heading">{t("globalSettings")}</h2>
+            <p>{t("globalEnableDescription")}</p>
+          </div>
+          <Switch
+            checked={settings.global.enabled}
+            describedBy="global-enabled-description"
+            label={t("globalEnable")}
+            onChange={(enabled) => void setGlobalEnabled(enabled)}
+          />
+        </div>
+        <span className="sr-only" id="global-enabled-description">
+          {t("globalEnableDescription")}
+        </span>
+        <div className="options-global-mode">
+          <h3>{t("globalDefaultMode")}</h3>
+          <ModeSelector
+            label={t("globalDefaultMode")}
+            onChange={(mode) => void setGlobalMode(mode)}
+            value={settings.global.defaultMode}
+          />
+        </div>
+      </section>
+
+      <SavedSites
+        global={settings.global}
+        onClear={clearSiteSettings}
+        onModeChange={(hostname, mode) => void setSiteMode(hostname, mode)}
+        onRemove={(hostname) => void setSiteMode(hostname, undefined)}
+        sites={settings.sites}
+      />
+
+      <ImportExportPanel onImport={importSettings} settings={settings} />
+
+      <section aria-labelledby="reset-heading" className="options-card ui-card">
+        <div className="options-card__header options-card__header--reset">
+          <div>
+            <h2 id="reset-heading">{t("resetEverything")}</h2>
+            <p>{t("resetDescription")}</p>
+          </div>
+          {!confirmReset && (
+            <button
+              className="ui-button ui-button--danger"
+              onClick={() => setConfirmReset(true)}
+              type="button"
+            >
+              <RotateCcw aria-hidden="true" size={15} />
+              {t("resetEverything")}
+            </button>
+          )}
+        </div>
+        {confirmReset && (
+          <div
+            aria-label={t("confirmResetEverything")}
+            className="inline-confirm"
+            role="group"
+          >
+            <p>{t("confirmResetEverything")}</p>
+            <button
+              className="ui-button ui-button--danger"
+              onClick={() => void resetEverything()}
+              type="button"
+            >
+              {t("resetNow")}
+            </button>
+            <button
+              className="ui-button ui-button--quiet"
+              onClick={() => setConfirmReset(false)}
+              type="button"
+            >
+              {t("cancel")}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="about-heading" className="options-about">
+        <h2 id="about-heading">{t("about")}</h2>
+        <p>{t("version", version)}</p>
+        <p>
+          <ShieldCheck aria-hidden="true" size={15} />
+          {t("privacyStatement")}
+        </p>
+      </section>
+    </main>
+  );
+}

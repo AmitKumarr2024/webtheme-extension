@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Universal Website Appearance Customizer",
+  "default_locale": "en",
+  "name": "__MSG_extensionName__",
   "version": "0.1.0",
-  "description": "A scaffold for per-site website appearance preferences.",
-  "permissions": ["storage", "activeTab"],
+  "description": "__MSG_extensionDescription__",
+  "permissions": ["storage", "activeTab", "commands"],
   "action": {
     "default_popup": "popup/index.html"
   },
@@ -12,10 +13,20 @@
     "service_worker": "background.js",
     "type": "module"
   },
+  "commands": {
+    "toggle-site-theme": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "__MSG_toggleCommandDescription__"
+    }
+  },
   "content_scripts": [
     {
-      "matches": ["http://localhost/*", "https://localhost/*"],
-      "js": ["content.js"]
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": false
     }
   ],
   "icons": {

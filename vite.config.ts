@@ -20,7 +20,6 @@ export default defineConfig({
         popup: resolve(process.cwd(), "src/popup/index.html"),
         options: resolve(process.cwd(), "src/options/index.html"),
         background: resolve(process.cwd(), "src/background/index.ts"),
-        content: resolve(process.cwd(), "src/content/index.ts"),
       },
       output: {
         entryFileNames: "[name].js",

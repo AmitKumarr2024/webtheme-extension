@@ -1,0 +1,250 @@
+{
+  "extensionName": {
+    "message": "Appearance Customizer"
+  },
+  "extensionDescription": {
+    "message": "Customize website appearance with per-site preferences."
+  },
+  "toggleCommandDescription": {
+    "message": "Toggle dark mode for this site"
+  },
+  "appName": {
+    "message": "Appearance"
+  },
+  "globalAppearance": {
+    "message": "Global appearance"
+  },
+  "globalEnable": {
+    "message": "Enable appearance customization"
+  },
+  "globalEnableDescription": {
+    "message": "Apply your global default across sites unless a site is disabled."
+  },
+  "globalDisabledNotice": {
+    "message": "Global appearance is off. Turn it on to edit this site’s active controls."
+  },
+  "currentSite": {
+    "message": "Current site"
+  },
+  "siteState": {
+    "message": "Current site appearance: $1",
+    "placeholders": {
+      "mode": {
+        "content": "$1"
+      }
+    }
+  },
+  "modeLabel": {
+    "message": "Appearance mode"
+  },
+  "modeForSite": {
+    "message": "Appearance mode for $1",
+    "placeholders": {
+      "hostname": {
+        "content": "$1"
+      }
+    }
+  },
+  "modeLight": {
+    "message": "Light"
+  },
+  "modeDark": {
+    "message": "Dark"
+  },
+  "modeAuto": {
+    "message": "Auto"
+  },
+  "modeOff": {
+    "message": "Off"
+  },
+  "brightness": {
+    "message": "Brightness"
+  },
+  "contrast": {
+    "message": "Contrast"
+  },
+  "valuePercent": {
+    "message": "$1%",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "resetAdjustments": {
+    "message": "Reset adjustments"
+  },
+  "useGlobalDefault": {
+    "message": "Use global default for this site"
+  },
+  "shortcutTitle": {
+    "message": "Quick toggle"
+  },
+  "shortcutNotSet": {
+    "message": "Shortcut not assigned"
+  },
+  "shortcutHelp": {
+    "message": "Manage keyboard shortcuts in Chrome extension settings."
+  },
+  "shortcutAddressNote": {
+    "message": "Chrome may block opening this page here; copy its address to open it manually."
+  },
+  "openShortcutSettings": {
+    "message": "Open shortcut settings"
+  },
+  "copyShortcutAddress": {
+    "message": "Copy settings address"
+  },
+  "shortcutAddressCopied": {
+    "message": "Settings address copied."
+  },
+  "shortcutAddressCopyFailed": {
+    "message": "Copy failed. Open chrome://extensions/shortcuts manually."
+  },
+  "optionsLink": {
+    "message": "All settings"
+  },
+  "loading": {
+    "message": "Loading settings…"
+  },
+  "settingsUnavailable": {
+    "message": "Settings are temporarily unavailable."
+  },
+  "unsupportedTitle": {
+    "message": "This page can’t be customized"
+  },
+  "unsupportedMessage": {
+    "message": "Chrome protects browser pages, the Web Store, new tabs, and some local files from extensions."
+  },
+  "unsupportedHint": {
+    "message": "Open a regular website using http or https to change its appearance."
+  },
+  "globalSettings": {
+    "message": "Global settings"
+  },
+  "globalDefaultMode": {
+    "message": "Default appearance"
+  },
+  "savedSites": {
+    "message": "Saved sites"
+  },
+  "searchSites": {
+    "message": "Search saved sites"
+  },
+  "noSavedSites": {
+    "message": "No site overrides yet"
+  },
+  "noMatchingSites": {
+    "message": "No saved sites match your search."
+  },
+  "removeSite": {
+    "message": "Remove settings for $1",
+    "placeholders": {
+      "hostname": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteSettingsReset": {
+    "message": "Site settings removed."
+  },
+  "clearAllSites": {
+    "message": "Clear all site settings"
+  },
+  "confirmClearSites": {
+    "message": "Remove every saved site override? Your global settings will stay."
+  },
+  "confirm": {
+    "message": "Confirm"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "resetEverything": {
+    "message": "Reset everything"
+  },
+  "confirmResetEverything": {
+    "message": "Restore all settings to their defaults and remove every site override?"
+  },
+  "resetNow": {
+    "message": "Reset settings"
+  },
+  "importExport": {
+    "message": "Backup and restore"
+  },
+  "exportSettings": {
+    "message": "Export settings"
+  },
+  "importSettings": {
+    "message": "Import settings"
+  },
+  "importDescription": {
+    "message": "Import a settings JSON file. Values are validated and sanitized before saving."
+  },
+  "importSuccess": {
+    "message": "Settings imported."
+  },
+  "importInvalid": {
+    "message": "That file is invalid. Choose a valid Appearance Customizer settings JSON file."
+  },
+  "about": {
+    "message": "About"
+  },
+  "version": {
+    "message": "Version $1",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "privacyStatement": {
+    "message": "Your settings stay on this device. Nothing is sent anywhere."
+  },
+  "settingsSaved": {
+    "message": "Settings saved."
+  },
+  "siteModeFor": {
+    "message": "Mode for $1",
+    "placeholders": {
+      "hostname": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsWriteFailed": {
+    "message": "Couldn’t save your changes. Please try again."
+  },
+  "themeControls": {
+    "message": "Site appearance controls"
+  },
+  "appearanceLogo": {
+    "message": "Appearance Customizer logo"
+  },
+  "siteFavicon": {
+    "message": "Favicon for $1",
+    "placeholders": {
+      "hostname": {
+        "content": "$1"
+      }
+    }
+  },
+  "browseFile": {
+    "message": "Choose a settings file"
+  },
+  "brightnessDescription": {
+    "message": "Adjust brightness from 60 to 120 percent."
+  },
+  "contrastDescription": {
+    "message": "Adjust contrast from 80 to 130 percent."
+  },
+  "siteSearchEmpty": {
+    "message": "Enter a site name to filter the list."
+  },
+  "optionsTagline": {
+    "message": "Make every site feel like yours."
+  },
+  "resetDescription": {
+    "message": "Restore global preferences and remove all saved site overrides."
+  }
+}

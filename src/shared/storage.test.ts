@@ -1,33 +1,110 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getStoredValue, setStoredValue } from "./storage";
+import {
+  createDefaultSettings,
+  readSettings,
+  resolveSettings,
+  sanitizeSettings,
+  writeSettings,
+} from "./storage";
+import type { SettingsData } from "./types";
 
-describe("storage wrapper", () => {
+describe("settings", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("reads a typed value from chrome.storage.local", async () => {
+  it("resolves site overrides before global defaults", () => {
+    const settings: SettingsData = {
+      schemaVersion: 1,
+      global: { enabled: true, defaultMode: "light" },
+      sites: {
+        "example.com": { mode: "dark", brightness: 110 },
+        "off.example": { enabled: false, mode: "dark" },
+      },
+    };
+
+    expect(resolveSettings(settings, "EXAMPLE.COM")).toEqual({
+      mode: "dark",
+      brightness: 110,
+      contrast: 100,
+    });
+    expect(resolveSettings(settings, "other.example")).toEqual({
+      mode: "light",
+      brightness: 100,
+      contrast: 100,
+    });
+    expect(resolveSettings(settings, "off.example").mode).toBe("off");
+  });
+
+  it("treats the global disable switch as a master off state", () => {
+    const settings: SettingsData = {
+      schemaVersion: 1,
+      global: { enabled: false, defaultMode: "light" },
+      sites: { "example.com": { enabled: true, mode: "dark" } },
+    };
+
+    expect(resolveSettings(settings, "example.com").mode).toBe("off");
+  });
+
+  it("sanitizes corrupt values and clamps stored percentages", () => {
+    const settings = sanitizeSettings({
+      schemaVersion: 1,
+      global: { enabled: "yes", defaultMode: "sepia" },
+      sites: {
+        "EXAMPLE.COM": {
+          enabled: true,
+          mode: "sepia",
+          brightness: 500,
+          contrast: 5,
+          unexpected: "ignored",
+        },
+        "invalid host": { mode: "dark" },
+      },
+    });
+
+    expect(settings.global).toEqual({ enabled: true, defaultMode: "auto" });
+    expect(settings.sites).toEqual({
+      "example.com": {
+        enabled: true,
+        brightness: 120,
+        contrast: 80,
+      },
+    });
+  });
+
+  it("falls back to defaults for unsupported or corrupt schema data", () => {
+    expect(sanitizeSettings({ schemaVersion: 8 })).toEqual(
+      createDefaultSettings(),
+    );
+    expect(sanitizeSettings(null)).toEqual(createDefaultSettings());
+  });
+
+  it("reads sanitized settings through the typed storage wrapper", async () => {
     const get = vi.fn().mockResolvedValue({
-      preferencesBySite: { "example.com": { mode: "dark" } },
+      settings: {
+        schemaVersion: 1,
+        global: { enabled: true, defaultMode: "dark" },
+        sites: {},
+      },
     });
     vi.stubGlobal("chrome", {
       storage: { local: { get, set: vi.fn(), remove: vi.fn() } },
     });
 
-    await expect(getStoredValue("preferencesBySite")).resolves.toEqual({
-      "example.com": { mode: "dark" },
+    await expect(readSettings()).resolves.toMatchObject({
+      global: { enabled: true, defaultMode: "dark" },
     });
-    expect(get).toHaveBeenCalledWith("preferencesBySite");
+    expect(get).toHaveBeenCalledWith("settings");
   });
 
-  it("surfaces storage failures with operation and key context", async () => {
+  it("surfaces storage write failures with context", async () => {
     const set = vi.fn().mockRejectedValue(new Error("quota exceeded"));
     vi.stubGlobal("chrome", {
       storage: { local: { get: vi.fn(), set, remove: vi.fn() } },
     });
 
-    await expect(setStoredValue("preferencesBySite", {})).rejects.toThrow(
-      'Failed to write storage key "preferencesBySite": quota exceeded',
+    await expect(writeSettings(createDefaultSettings())).rejects.toThrow(
+      "Failed to write extension settings: quota exceeded",
     );
   });
 });
