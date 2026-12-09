@@ -1,7 +1,7 @@
 # Webpage Bulb
 
-Dark mode, light mode and custom themes for any website. Per-site settings,
-private and local.
+Dark and light appearance modes with per-site settings. Analysis and preferences
+stay private and local.
 
 ## Requirements
 
@@ -73,21 +73,43 @@ channel makes network requests or collects or sends browsing data.
 The content script runs only in the top frame (`all_frames: false`) to avoid
 double-inverting nested frames. Iframes are not themed in this phase.
 
-## Theme behavior and limitations
+## Theme analysis, behavior, and limitations
 
 Settings are stored locally in a versioned `chrome.storage.local` schema. The
-filter engine uses CSS inversion and hue rotation rather than rewriting site
-styles. It re-inverts images, video, canvas, and elements with inline background
-images. Nested elements inside a re-inverted inline-background element may be
-affected, and filter stacking can change fixed-position or composited content.
+page analyzer classifies visible DOM elements using semantic roles, context,
+computed colors, and other visual signals, then generates a local theme map.
+The scanner does not collect page text or transmit page content. The generic
+renderer uses category-based CSS when analysis is sufficiently confident and a
+conservative semantic fallback otherwise; it does not apply a global inversion
+filter. YouTube continues to use its isolated compatibility adapter.
 
-Dark-page detection is a luminance heuristic based on computed body/html
-background colors after `DOMContentLoaded`; gradients, images, and later
-single-page-app background changes can make the result inaccurate. The engine
-does not use a mutation observer. Dark and dark-preference auto modes apply early, then correct after detection;
-an already-dark page can be inverted briefly. Light mode must wait for
-detection before correcting a dark page, so some pages may still show a brief
-unthemed flash.
+Color samples are parsed locally (hex, RGB(A), HSL(A), Lab/LCH, OKLab/OKLCH,
+and supported `color(srgb)`, `color(srgb-linear)`, and `color(display-p3)` forms). Transparent
+surfaces are composited against ancestor backgrounds and text contrast is
+measured with WCAG relative luminance. The adaptive map uses separate page,
+secondary, card, elevated, and input surfaces; accent controls keep their
+original fill while their labels receive a high-contrast color. Gradients,
+background images, brand artwork, and uncertain elements are left unchanged.
+Deep Analysis adds bounded pseudo-element, shadow, outline, and color custom
+property inspection. The popup’s optional diagnostics show sampled element
+roles, confidence, effective colors, and whether the engine recolored or
+preserved them; no page text is included.
+
+Quick Scan is bounded to 180 elements. Deep Analysis is optional and capped at
+1,800 elements, processed in batches. Adaptive Analysis is opt-in; it observes
+selected DOM changes and analyzes new or changed elements instead of rescanning
+the whole page. Open Shadow DOM is sampled with a limit; closed Shadow DOM is
+inaccessible. The content script runs only in the top frame (`all_frames:
+false`), so iframes are not themed. Images, logos, videos, and canvas content
+are protected from recoloring; canvas and closed-shadow contents cannot be
+reliably analyzed. Complex page styling may still require manual adjustment.
+
+The toolbar badge is maintained independently for each tab by the MV3 service
+worker. It shows **ON** only after the content engine confirms its theme
+stylesheet was attached and parsed; disabled, analyzing, unsupported, and
+application-error states use separate badge colors. The popup reads and listens
+to the same background status. This uses the existing Action and Tabs APIs and
+does not add manifest permissions.
 
 Press **Alt+Shift+D** to toggle the current HTTP(S) site's stored mode between
 dark and off. Chrome may require assigning this shortcut at
@@ -128,11 +150,11 @@ action, popup, and options page. Run `npm run icons:generate` to recreate the
 16/32/48/128 px PNG variants; the `sharp` rasterizer is dev-only and is not
 included in extension output.
 
-Dark mode is applied early at `document_start`, then corrected after
-`DOMContentLoaded` if dark-page detection finds the site is already dark. An
-already-dark page can therefore be inverted briefly before correction. Light
-mode on an already-dark page waits for detection and may show a brief unthemed
-flash.
+The initial scan starts when the document body is available. Deep scans yield
+between batches, and adaptive work is limited to observed changes. Until
+analysis is ready or when confidence is low, the engine uses conservative
+semantic rules; unusual layouts, closed Shadow DOM, and embedded frames may not
+be fully themed.
 
 ## Checks
 

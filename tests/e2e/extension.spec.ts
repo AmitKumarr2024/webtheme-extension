@@ -1,7 +1,9 @@
 import { rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import type { LicenseState } from "../../src/shared/entitlement/license";
 import type { SettingsData } from "../../src/shared/types";
+import type { AnalysisPortEvent } from "../../src/content/analysis/types";
 import {
   emptySettings,
   getExtensionWorker,
@@ -15,6 +17,30 @@ import { startFixtureServer, type FixtureServer } from "./fixture-server";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function relativeLuminance(color: string): number {
+  const channels = color
+    .match(/[\d.]+/g)
+    ?.slice(0, 3)
+    .map(Number);
+  if (!channels || channels.length !== 3) {
+    throw new Error(`Unsupported computed color: ${color}`);
+  }
+
+  const linear = channels.map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.04045
+      ? normalized / 12.92
+      : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const first = relativeLuminance(foreground);
+  const second = relativeLuminance(background);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
 test.describe("Webpage Bulb extension", () => {
@@ -63,6 +89,122 @@ test.describe("Webpage Bulb extension", () => {
     return page;
   }
 
+  async function setAdaptiveAnalysis(tabId: number, enabled: boolean) {
+    const worker = await getExtensionWorker(context);
+    await worker.evaluate(
+      ({ targetTabId, adaptive }) =>
+        new Promise<void>((resolve, reject) => {
+          const port = chrome.tabs.connect(targetTabId, {
+            name: "webpage-bulb-analysis",
+          });
+          const timeout = setTimeout(() => {
+            port.disconnect();
+            reject(new Error("Timed out waiting for analysis state."));
+          }, 5000);
+          port.onMessage.addListener((message: AnalysisPortEvent) => {
+            if (
+              message.type === "analysis:state" &&
+              message.snapshot.adaptive === adaptive
+            ) {
+              clearTimeout(timeout);
+              port.disconnect();
+              resolve();
+            }
+          });
+          port.postMessage({
+            type: "analysis:adaptive",
+            enabled: adaptive,
+          });
+        }),
+      { targetTabId: tabId, adaptive: enabled },
+    );
+  }
+
+  async function getActiveTabId(): Promise<number> {
+    const worker = await getExtensionWorker(context);
+    const tabId = await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      return tab?.id;
+    });
+    if (typeof tabId !== "number") {
+      throw new Error("Unable to identify the active test tab.");
+    }
+    return tabId;
+  }
+
+  async function getBadge(tabId: number) {
+    const worker = await getExtensionWorker(context);
+    return worker.evaluate(
+      async (activeTabId) => ({
+        text: await chrome.action.getBadgeText({ tabId: activeTabId }),
+        background: await chrome.action.getBadgeBackgroundColor({
+          tabId: activeTabId,
+        }),
+      }),
+      tabId,
+    );
+  }
+
+  test("keeps toolbar status per tab through switching, refresh, SPA, and unsupported pages", async () => {
+    const settings = makeSettings(fixtureHost, "dark");
+    settings.sites.localhost = { enabled: true, mode: "light" };
+
+    const darkPage = await openFixture("/light", settings);
+    const darkTabId = await getActiveTabId();
+    await expect(darkPage.locator("#uwac-filter-theme")).toHaveCount(1);
+    await expect
+      .poll(() => getBadge(darkTabId))
+      .toEqual({ text: "ON", background: [22, 128, 60, 255] });
+
+    const lightPage = await context.newPage();
+    openedPages.push(lightPage);
+    const localOrigin = new URL(fixtureServer.origin);
+    localOrigin.hostname = "localhost";
+    await lightPage.goto(`${localOrigin.origin}/light`);
+    const lightTabId = await getActiveTabId();
+    await expect(lightPage.locator("#uwac-filter-theme")).toHaveCount(1);
+    await expect
+      .poll(() => getBadge(lightTabId))
+      .toEqual({ text: "ON", background: [37, 99, 235, 255] });
+    expect(await getBadge(darkTabId)).toEqual({
+      text: "ON",
+      background: [22, 128, 60, 255],
+    });
+
+    await lightPage.evaluate(() => history.pushState({}, "", "/spa-route"));
+    await expect
+      .poll(() => getBadge(lightTabId))
+      .toEqual({ text: "ON", background: [37, 99, 235, 255] });
+
+    await darkPage.bringToFront();
+    await expect
+      .poll(() => getBadge(darkTabId))
+      .toEqual({ text: "ON", background: [22, 128, 60, 255] });
+    await darkPage.reload();
+    await expect(darkPage.locator("#uwac-filter-theme")).toHaveCount(1);
+    await expect
+      .poll(() => getBadge(darkTabId))
+      .toEqual({ text: "ON", background: [22, 128, 60, 255] });
+
+    settings.sites[fixtureHost] = { enabled: false, mode: "dark" };
+    await writeExtensionState(context, settings);
+    await expect(darkPage.locator("#uwac-filter-theme")).toHaveCount(0);
+    await expect
+      .poll(() => getBadge(darkTabId))
+      .toEqual({ text: "OFF", background: [107, 114, 128, 255] });
+
+    const unsupportedPage = await context.newPage();
+    openedPages.push(unsupportedPage);
+    await unsupportedPage.goto("data:text/html,<title>Unsupported</title>");
+    const unsupportedTabId = await getActiveTabId();
+    await expect
+      .poll(() => getBadge(unsupportedTabId))
+      .toEqual({ text: "—", background: [107, 114, 128, 255] });
+  });
+
   test("applies dark, light, auto, and off live without a popup", async () => {
     const page = await openFixture("/light", makeSettings(fixtureHost, "dark"));
     const filter = page.locator("#uwac-filter-theme");
@@ -84,15 +226,21 @@ test.describe("Webpage Bulb extension", () => {
     await expect(filter).toHaveCount(1);
 
     await page.emulateMedia({ colorScheme: "light" });
-    await expect(filter).toHaveCount(0);
+    await expect(filter).toHaveCount(1);
+    await expect
+      .poll(() => filter.evaluate((element) => element.textContent ?? ""))
+      .toContain("color-scheme: light");
   });
 
-  test("does not double-invert an already-dark page", async () => {
+  test("applies classified colors without filtering the document", async () => {
     const page = await openFixture("/dark", makeSettings(fixtureHost, "dark"));
-    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
+    const style = page.locator("#uwac-filter-theme");
+    await expect(style).toHaveCount(1);
+    await expect(style).not.toContainText("filter:");
+    await expect(page.locator("html")).toHaveCSS("filter", "none");
     await expect(page.locator("#probe")).toHaveCSS(
       "color",
-      "rgb(232, 232, 236)",
+      "rgb(255, 255, 255)",
     );
   });
 
@@ -109,7 +257,7 @@ test.describe("Webpage Bulb extension", () => {
     });
   });
 
-  test("re-inverts media and continues to theme dynamic DOM content", async () => {
+  test("preserves media and adaptively themes only new dynamic elements", async () => {
     const settings = makeSettings(fixtureHost, "dark");
     const mediaPage = await openFixture("/media", settings);
     for (const selector of ["img", "video", "canvas", "#background-image"]) {
@@ -117,16 +265,334 @@ test.describe("Webpage Bulb extension", () => {
         .poll(() =>
           mediaPage
             .locator(selector)
-            .evaluate((element) =>
-              getComputedStyle(element).filter.includes("invert(1)"),
-            ),
+            .evaluate((element) => getComputedStyle(element).filter),
         )
-        .toBe(true);
+        .toBe("none");
     }
 
     const dynamicPage = await openFixture("/dynamic", settings);
     await expect(dynamicPage.locator("#late-content")).toBeVisible();
     await expect(dynamicPage.locator("#uwac-filter-theme")).toHaveCount(1);
+    const worker = await getExtensionWorker(context);
+    const tabId = await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      return tab?.id;
+    });
+    if (typeof tabId !== "number") {
+      throw new Error("Unable to identify the active test tab.");
+    }
+    await setAdaptiveAnalysis(tabId, true);
+
+    await dynamicPage.evaluate(() => {
+      const button = document.createElement("button");
+      button.id = "adaptive-late-button";
+      button.textContent = "Dynamic action";
+      document.querySelector("main")?.append(button);
+    });
+    await expect
+      .poll(() =>
+        dynamicPage
+          .locator("#adaptive-late-button")
+          .getAttribute("data-webpage-bulb-analysis"),
+      )
+      .toContain("button");
+    await expect(dynamicPage.locator("html")).toHaveCSS("filter", "none");
+  });
+
+  test("themes YouTube interface hosts while preserving branding and media", async () => {
+    const youtubeFixture = await readFile(
+      new URL("./fixtures/youtube.html", import.meta.url),
+      "utf8",
+    );
+    const timings: number[] = [];
+    await writeExtensionState(context, makeSettings("youtube.com", "dark"));
+    const page = await context.newPage();
+    openedPages.push(page);
+    page.on("console", (message) => {
+      const match = message.text().match(/WEBPAGE_BULB_APPLY_PERF_MS:([\d.]+)/);
+      if (match) {
+        timings.push(Number(match[1]));
+      }
+    });
+    await page.route(/^https:\/\/youtube\.com\//, (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: youtubeFixture,
+      }),
+    );
+    await page.goto("https://youtube.com/");
+
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
+    await expect(page.locator("#like")).toBeVisible();
+    await expect(page.locator("#dislike")).toBeVisible();
+    await expect(page.locator("#comments")).toBeVisible();
+    await expect(page.locator("#share")).toBeVisible();
+    await expect(page.locator("#remix")).toBeVisible();
+    await expect(page.locator("#subscribe")).toBeVisible();
+    await expect(page.locator("#more")).toBeVisible();
+    await expect.poll(() => timings.length).toBeGreaterThan(0);
+
+    const darkAppearance = await page.evaluate(() => {
+      const app = document.querySelector<HTMLElement>("#app");
+      const masthead = document.querySelector<HTMLElement>("#masthead");
+      const mastheadBackground = document.querySelector<HTMLElement>(
+        "#masthead #background",
+      );
+      const sidebar = document.querySelector<HTMLElement>("#sidebar");
+      const searchbox = document.querySelector<HTMLElement>("#searchbox");
+      const menuIcon = document.querySelector<HTMLElement>("#menu-icon");
+      const search = document
+        .querySelector("#searchbox")
+        ?.shadowRoot?.querySelector<HTMLInputElement>("#search-input");
+      const actions = document
+        .querySelector("#shorts-actions")
+        ?.shadowRoot?.querySelectorAll<HTMLButtonElement>("button");
+      const logoPath =
+        document.querySelector<SVGPathElement>("#youtube-logo path");
+      const video = document.querySelector<HTMLVideoElement>("#shorts-video");
+      const thumbnail = document.querySelector<HTMLImageElement>("#thumbnail");
+
+      if (
+        !app ||
+        !masthead ||
+        !mastheadBackground ||
+        !sidebar ||
+        !searchbox ||
+        !menuIcon ||
+        !search ||
+        !actions ||
+        !logoPath
+      ) {
+        throw new Error("YouTube fixture components were not initialized.");
+      }
+
+      return {
+        htmlFilter: getComputedStyle(document.documentElement).filter,
+        appBackground: getComputedStyle(app).backgroundColor,
+        headerBackground: getComputedStyle(masthead).backgroundColor,
+        mastheadSurfaceBackground:
+          getComputedStyle(mastheadBackground).backgroundColor,
+        menuIconColor: getComputedStyle(menuIcon).color,
+        searchboxColor: getComputedStyle(searchbox).color,
+        logoWordmarkColor: getComputedStyle(
+          document.querySelector("#logo-wordmark")!,
+        ).color,
+        sidebarBackground: getComputedStyle(sidebar).backgroundColor,
+        search: {
+          background: getComputedStyle(search).backgroundColor,
+          color: getComputedStyle(search).color,
+        },
+        actions: Array.from(actions).map((button) => {
+          const icon = button.querySelector("yt-icon svg");
+          return {
+            label: button.textContent?.trim() ?? "",
+            background: getComputedStyle(button).backgroundColor,
+            color: getComputedStyle(button).color,
+            iconFill: icon ? getComputedStyle(icon).fill : "",
+          };
+        }),
+        logoFill: getComputedStyle(logoPath).fill,
+        videoFilter: video ? getComputedStyle(video).filter : "",
+        thumbnailFilter: thumbnail ? getComputedStyle(thumbnail).filter : "",
+        nativeDarkAttribute: document.documentElement.hasAttribute("dark"),
+      };
+    });
+
+    expect(darkAppearance.htmlFilter).toBe("none");
+    expect(darkAppearance.appBackground).toBe("rgb(15, 15, 15)");
+    expect(darkAppearance.headerBackground).toBe("rgb(15, 15, 15)");
+    expect(darkAppearance.mastheadSurfaceBackground).toBe("rgb(15, 15, 15)");
+    expect(darkAppearance.menuIconColor).toBe("rgb(241, 241, 241)");
+    expect(darkAppearance.searchboxColor).toBe("rgb(241, 241, 241)");
+    expect(darkAppearance.logoWordmarkColor).toBe("rgb(241, 241, 241)");
+    expect(darkAppearance.sidebarBackground).toBe("rgb(15, 15, 15)");
+    expect(darkAppearance.search.background).toBe("rgb(33, 33, 33)");
+    expect(darkAppearance.logoFill).toBe("rgb(255, 0, 0)");
+    expect(darkAppearance.videoFilter).toBe("none");
+    expect(darkAppearance.thumbnailFilter).toBe("none");
+    expect(darkAppearance.nativeDarkAttribute).toBe(true);
+    for (const action of darkAppearance.actions) {
+      expect(action.label).not.toBe("");
+      expect(
+        contrastRatio(action.color, action.background),
+      ).toBeGreaterThanOrEqual(4.5);
+      if (action.iconFill) {
+        expect(action.iconFill).toBe(action.color);
+      }
+    }
+
+    await writeExtensionState(context, makeSettings("youtube.com", "light"));
+    await expect
+      .poll(() =>
+        page
+          .locator("#masthead")
+          .evaluate((element) => getComputedStyle(element).backgroundColor),
+      )
+      .toBe("rgb(255, 255, 255)");
+    const lightSearchColors = await page
+      .locator("#searchbox")
+      .evaluate((element) => {
+        const search = element.shadowRoot?.querySelector("input");
+        if (!search) {
+          throw new Error("YouTube search input was not initialized.");
+        }
+        return {
+          background: getComputedStyle(search).backgroundColor,
+          color: getComputedStyle(search).color,
+        };
+      });
+    expect(lightSearchColors).toEqual({
+      background: "rgb(242, 242, 242)",
+      color: "rgb(15, 15, 15)",
+    });
+    await expect
+      .poll(() =>
+        page
+          .locator("#logo-wordmark")
+          .evaluate((element) => getComputedStyle(element).color),
+      )
+      .toBe("rgb(15, 15, 15)");
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.hasAttribute("dark")),
+      )
+      .toBe(false);
+    const lightActionColors = await page
+      .locator("#shorts-actions")
+      .evaluate((element) =>
+        Array.from(
+          element.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") ??
+            [],
+        ).map((button) => ({
+          background: getComputedStyle(button).backgroundColor,
+          color: getComputedStyle(button).color,
+        })),
+      );
+    for (const action of lightActionColors) {
+      expect(
+        contrastRatio(action.color, action.background),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(
+      await page
+        .locator("#youtube-logo path")
+        .first()
+        .evaluate((element) => getComputedStyle(element).fill),
+    ).toBe("rgb(255, 0, 0)");
+    await writeExtensionState(context, makeSettings("youtube.com", "off"));
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.hasAttribute("dark")),
+      )
+      .toBe(true);
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
+    await page.evaluate(() => document.documentElement.removeAttribute("dark"));
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.hasAttribute("dark")),
+      )
+      .toBe(false);
+    await writeExtensionState(context, makeSettings("youtube.com", "light"));
+    await page.reload();
+    await expect
+      .poll(() =>
+        page
+          .locator("#sidebar")
+          .evaluate((element) => getComputedStyle(element).backgroundColor),
+      )
+      .toBe("rgb(255, 255, 255)");
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
+
+    console.log(`YOUTUBE_APPLY_PERF_MS:${timings[0]}`);
+  });
+
+  test("keeps YouTube styles through routes and SPA-loaded components without reinjection", async () => {
+    const youtubeFixture = await readFile(
+      new URL("./fixtures/youtube.html", import.meta.url),
+      "utf8",
+    );
+    await writeExtensionState(context, makeSettings("youtube.com", "dark"));
+    const page = await context.newPage();
+    openedPages.push(page);
+    await page.route(/^https:\/\/youtube\.com\//, (route) => {
+      const isNativeLight = new URL(route.request().url()).searchParams.has(
+        "native-light",
+      );
+      return route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: isNativeLight
+          ? youtubeFixture.replace("<html dark>", "<html>")
+          : youtubeFixture,
+      });
+    });
+    await page.setViewportSize({ width: 360, height: 800 });
+
+    for (const path of [
+      "/",
+      "/shorts/",
+      "/watch?v=fixture",
+      "/results?search_query=test",
+      "/feed/subscriptions",
+    ]) {
+      await page.goto(`https://youtube.com${path}`);
+      await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
+      await expect(page.locator("#masthead")).toBeVisible();
+      await expect(page.locator("#sidebar")).toBeVisible();
+      const widths = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+      }));
+      expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+    }
+
+    await page.goto("https://youtube.com/?native-light");
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
+    await expect
+      .poll(() =>
+        page
+          .locator("#masthead")
+          .evaluate((element) => getComputedStyle(element).backgroundColor),
+      )
+      .toBe("rgb(15, 15, 15)");
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.hasAttribute("dark")),
+      )
+      .toBe(true);
+    await page.evaluate(() => document.documentElement.removeAttribute("dark"));
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.hasAttribute("dark")),
+      )
+      .toBe(true);
+
+    await page.evaluate(() => {
+      history.pushState({}, "", "/shorts/next");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await expect(page.locator("#spa-loaded-reel")).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .locator("#spa-loaded-reel")
+          .evaluate((element) =>
+            getComputedStyle(element).getPropertyValue(
+              "--yt-spec-base-background",
+            ),
+          ),
+      )
+      .toBe("#0f0f0f");
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
+    await writeExtensionState(context, makeSettings("youtube.com", "off"));
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.hasAttribute("dark")),
+      )
+      .toBe(false);
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
   });
 
   test("enforces Free versus Pro settings and persists custom CSS on CSP pages", async () => {

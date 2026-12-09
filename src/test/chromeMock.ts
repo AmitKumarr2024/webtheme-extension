@@ -1,10 +1,34 @@
 import { vi } from "vitest";
 import { createDefaultSettings, sanitizeSettings } from "@shared/storage";
 import type { SettingsData } from "@shared/types";
+import {
+  THEME_STATUS_GET,
+  THEME_STATUS_RESPONSE,
+  type ThemeStatusState,
+} from "@shared/theme-status";
 
 const testMessages: Record<string, string> = {
   appearanceLogo: "Webpage Bulb logo",
   appName: "Webpage Bulb",
+  analysisTitle: "Page analysis",
+  analysisConnecting: "Connecting to this page…",
+  analysisUnavailable:
+    "Analysis is unavailable. Reload the website and reopen the popup.",
+  analysisIdle: "Run a quick scan to inspect visual elements.",
+  analysisQuick: "Quick scan",
+  analysisDeep: "Deep analysis",
+  analysisAdaptive: "Adapt to page changes",
+  analysisPrivacy:
+    "Page structure and styles stay in this tab; no page content is sent.",
+  analysisDiagnostics: "Why elements changed or stayed the same ($1)",
+  analysisActionChanged: "Recolored",
+  analysisActionPreserved: "Preserved",
+  analysisOriginalBackground: "Original background",
+  analysisEffectiveBackground: "Composited background",
+  analysisOriginalText: "Original text",
+  analysisThemeBackground: "Theme background",
+  analysisThemeText: "Theme text",
+  analysisProgress: "Page analysis progress",
   allowSiteStyleAccess: "Allow CSS on $1",
   browseFile: "Choose a settings file",
   backgroundColor: "Background color",
@@ -102,6 +126,12 @@ const testMessages: Record<string, string> = {
   settingsUnavailable: "Settings are temporarily unavailable.",
   settingsWriteFailed: "Couldn’t save your changes. Please try again.",
   siteStylePermissionGranted: "Site access granted for $1.",
+  themeStatusDark: "Dark Mode Active",
+  themeStatusLight: "Light Mode Active",
+  themeStatusDisabled: "Extension Disabled",
+  themeStatusAnalyzing: "Analyzing Website",
+  themeStatusUnsupported: "Unsupported Website",
+  themeStatusError: "Theme Application Error",
   unsupportedHint:
     "Open a regular website using http or https to change its appearance.",
   unsupportedMessage:
@@ -119,6 +149,7 @@ interface ChromeMockOptions {
   license?: unknown;
   url?: string;
   faviconUrl?: string;
+  themeStatus?: ThemeStatusState;
 }
 
 export function installChromeMock({
@@ -126,10 +157,12 @@ export function installChromeMock({
   license,
   url = "https://example.com/",
   faviconUrl,
+  themeStatus = "analyzing",
 }: ChromeMockOptions = {}) {
   let storedSettings = sanitizeSettings(settings);
   let storedLicense = license;
   const listeners = new Set<MockChangeListener>();
+  const runtimeListeners = new Set<(message: unknown) => void>();
 
   const getMessage = (key: string, substitutions?: string | string[]) => {
     const message = testMessages[key] ?? key;
@@ -160,6 +193,20 @@ export function installChromeMock({
     }
   });
 
+  const analysisPort = {
+    name: "webpage-bulb-analysis",
+    onMessage: {
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    },
+    onDisconnect: {
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    },
+    postMessage: vi.fn(),
+    disconnect: vi.fn(),
+  };
+
   const chromeApi = {
     i18n: { getMessage },
     storage: {
@@ -183,8 +230,9 @@ export function installChromeMock({
       },
     },
     tabs: {
-      query: vi.fn(async () => [{ url, favIconUrl: faviconUrl }]),
+      query: vi.fn(async () => [{ id: 1, url, favIconUrl: faviconUrl }]),
       create: vi.fn(async () => ({ id: 2 })),
+      connect: vi.fn(() => analysisPort),
     },
     commands: {
       getAll: vi.fn(async () => [
@@ -195,6 +243,31 @@ export function installChromeMock({
       getURL: (file: string) => `chrome-extension://test/${file}`,
       getManifest: () => ({ version: "0.1.0" }),
       openOptionsPage: vi.fn(async () => undefined),
+      sendMessage: vi.fn(async (message: unknown) => {
+        if (
+          typeof message === "object" &&
+          message !== null &&
+          "type" in message &&
+          message.type === THEME_STATUS_GET &&
+          "tabId" in message &&
+          typeof message.tabId === "number"
+        ) {
+          return {
+            type: THEME_STATUS_RESPONSE,
+            tabId: message.tabId,
+            status: themeStatus,
+          };
+        }
+        return undefined;
+      }),
+      onMessage: {
+        addListener: vi.fn((listener: (message: unknown) => void) => {
+          runtimeListeners.add(listener);
+        }),
+        removeListener: vi.fn((listener: (message: unknown) => void) => {
+          runtimeListeners.delete(listener);
+        }),
+      },
     },
     permissions: {
       request: vi.fn(async () => true),
@@ -205,7 +278,13 @@ export function installChromeMock({
 
   return {
     chrome: chromeApi,
+    analysisPort,
     getSettings: () => storedSettings,
     getLicense: () => storedLicense,
+    notifyRuntimeMessage: (message: unknown) => {
+      for (const listener of runtimeListeners) {
+        listener(message);
+      }
+    },
   };
 }

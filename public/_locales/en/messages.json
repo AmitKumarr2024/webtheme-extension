@@ -249,6 +249,149 @@
   "themeControls": {
     "message": "Site appearance controls"
   },
+  "themeStatusDark": {
+    "message": "Dark Mode Active"
+  },
+  "themeStatusLight": {
+    "message": "Light Mode Active"
+  },
+  "themeStatusDisabled": {
+    "message": "Extension Disabled"
+  },
+  "themeStatusAnalyzing": {
+    "message": "Analyzing Website"
+  },
+  "themeStatusUnsupported": {
+    "message": "Unsupported Website"
+  },
+  "themeStatusError": {
+    "message": "Theme Application Error"
+  },
+  "analysisTitle": {
+    "message": "Page analysis"
+  },
+  "analysisConnecting": {
+    "message": "Connecting to this page…"
+  },
+  "analysisUnavailable": {
+    "message": "Analysis is unavailable. Reload the website and reopen the popup."
+  },
+  "analysisIdle": {
+    "message": "Run a quick scan to inspect visual elements."
+  },
+  "analysisRunning": {
+    "message": "Analyzing locally… $1%"
+  },
+  "analysisReady": {
+    "message": "Analysis complete"
+  },
+  "analysisFailed": {
+    "message": "Analysis failed. Try a quick scan again."
+  },
+  "analysisProgress": {
+    "message": "Page analysis progress"
+  },
+  "analysisQuick": {
+    "message": "Quick scan"
+  },
+  "analysisDeep": {
+    "message": "Deep analysis"
+  },
+  "analysisAdaptive": {
+    "message": "Adapt to page changes"
+  },
+  "analysisPrivacy": {
+    "message": "Page structure and styles stay in this tab; no page content is sent."
+  },
+  "analysisBackgrounds": {
+    "message": "Backgrounds and surfaces: $1"
+  },
+  "analysisText": {
+    "message": "Text and headings: $1"
+  },
+  "analysisControls": {
+    "message": "Links and controls: $1"
+  },
+  "analysisVisuals": {
+    "message": "Icons and protected media: $1"
+  },
+  "analysisConfidence": {
+    "message": "Confidence: $1%"
+  },
+  "analysisScanned": {
+    "message": "Elements sampled: $1"
+  },
+  "analysisThemeMap": {
+    "message": "Generated theme colors"
+  },
+  "analysisBackgroundColor": {
+    "message": "Generated background color"
+  },
+  "analysisSurfaceColor": {
+    "message": "Generated surface color"
+  },
+  "analysisTextColor": {
+    "message": "Generated text color"
+  },
+  "analysisLinkColor": {
+    "message": "Generated link color"
+  },
+  "analysisApplied": {
+    "message": "Theme generated and applied"
+  },
+  "analysisPreview": {
+    "message": "Analysis complete; no theme is active"
+  },
+  "analysisDetails": {
+    "message": "Typography: $1 samples, $2 fonts, $3 heading levels · $4 gradients · $5 controls · $6 SVGs · $7 open Shadow DOM",
+    "placeholders": {
+      "typographySamples": {
+        "content": "$1"
+      },
+      "fontFamilies": {
+        "content": "$2"
+      },
+      "headingLevels": {
+        "content": "$3"
+      },
+      "gradients": {
+        "content": "$4"
+      },
+      "controls": {
+        "content": "$5"
+      },
+      "svg": {
+        "content": "$6"
+      },
+      "shadowDom": {
+        "content": "$7"
+      }
+    }
+  },
+  "analysisDiagnostics": {
+    "message": "Why elements changed or stayed the same ($1)"
+  },
+  "analysisActionChanged": {
+    "message": "Recolored"
+  },
+  "analysisActionPreserved": {
+    "message": "Preserved"
+  },
+  "analysisOriginalBackground": {
+    "message": "Original background"
+  },
+  "analysisEffectiveBackground": {
+    "message": "Composited background"
+  },
+  "analysisOriginalText": {
+    "message": "Original text"
+  },
+  "analysisThemeBackground": {
+    "message": "Theme background"
+  },
+  "analysisThemeText": {
+    "message": "Theme text"
+  },
   "appearanceLogo": {
     "message": "Webpage Bulb logo"
   },

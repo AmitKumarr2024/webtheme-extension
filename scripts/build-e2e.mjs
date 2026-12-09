@@ -31,6 +31,11 @@ const manifestPath = resolve(process.cwd(), "dist/manifest.json");
 await configureReleaseOutput(resolve(process.cwd(), "dist"), channel);
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 if (channel === "pro") {
-  manifest.host_permissions = ["http://127.0.0.1/*", "https://127.0.0.1/*"];
+  manifest.host_permissions = [
+    "http://127.0.0.1/*",
+    "https://127.0.0.1/*",
+    "https://youtube.com/*",
+    "https://www.youtube.com/*",
+  ];
 }
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateLuminance, detectPageIsDark } from "./detection";
-import { FilterEngine, generateFilterCss } from "./filter-engine";
+import { FilterEngine } from "./filter-engine";
 import type { ThemeConfig } from "@shared/types";
 
 function config(mode: ThemeConfig["mode"]): ThemeConfig {
@@ -29,42 +29,6 @@ describe("page luminance detection", () => {
   });
 });
 
-describe("filter CSS", () => {
-  it("inverts light pages for dark mode but leaves dark pages alone", () => {
-    expect(generateFilterCss(config("dark"), false, false)).toContain(
-      "invert(1)",
-    );
-    expect(generateFilterCss(config("dark"), true, false)).toBe("");
-  });
-
-  it("inverts only dark pages for light mode", () => {
-    expect(generateFilterCss(config("light"), true, false)).toContain(
-      "brightness(90%)",
-    );
-    expect(generateFilterCss(config("light"), false, false)).toBe("");
-  });
-
-  it("applies sepia and a controlled warm reading tone", () => {
-    const css = generateFilterCss(
-      { ...config("sepia"), warmth: 38 },
-      false,
-      false,
-    );
-    expect(css).toContain("sepia(38%)");
-    expect(css).not.toContain("invert(1)");
-  });
-
-  it("resolves auto from the system preference and leaves off unchanged", () => {
-    expect(generateFilterCss(config("auto"), false, true)).toContain(
-      "invert(1)",
-    );
-    expect(generateFilterCss(config("auto"), true, false)).toContain(
-      "invert(1)",
-    );
-    expect(generateFilterCss(config("off"), false, true)).toBe("");
-  });
-});
-
 describe("FilterEngine", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -83,18 +47,69 @@ describe("FilterEngine", () => {
   it("updates one style element in place and removes it cleanly", () => {
     const engine = new FilterEngine(document, window);
     engine.apply(config("dark"));
+    expect(engine.getApplicationStatus()).toBe("dark-active");
     const style = document.getElementById("uwac-filter-theme");
     expect(style).not.toBeNull();
+    const initialCss = style?.textContent;
 
     engine.update({ ...config("dark"), brightness: 105 });
     expect(document.querySelectorAll("#uwac-filter-theme")).toHaveLength(1);
-    expect(style?.textContent).toContain("brightness(105%)");
+    expect(style?.textContent).not.toBe(initialCss);
+    expect(style?.textContent).toContain("color-scheme: dark");
+    expect(style?.textContent).not.toContain("filter:");
 
     engine.remove();
     expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    expect(engine.getApplicationStatus()).toBe("analyzing");
   });
 
-  it("applies dark early and removes the filter after dark-page detection", () => {
+  it("reports light and disabled only after the matching render state", () => {
+    const engine = new FilterEngine(document, window);
+    engine.apply(config("light"));
+    expect(engine.getApplicationStatus()).toBe("light-active");
+
+    engine.update(config("off"));
+    expect(engine.getApplicationStatus()).toBe("disabled");
+    engine.remove();
+  });
+
+  it("reports application failure if the theme stylesheet cannot be attached", () => {
+    const engine = new FilterEngine(document, window);
+    const append = vi
+      .spyOn(document.documentElement, "append")
+      .mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    engine.apply(config("dark"));
+
+    expect(engine.getApplicationStatus()).toBe("error");
+    expect(error).toHaveBeenCalled();
+    append.mockRestore();
+    error.mockRestore();
+    engine.remove();
+  });
+
+  it("does not rewrite an unchanged stylesheet", () => {
+    const engine = new FilterEngine(document, window);
+    const theme = config("dark");
+    engine.apply(theme);
+    const style = document.getElementById("uwac-filter-theme");
+    const mutations = new MutationObserver(() => undefined);
+    mutations.observe(style!, { childList: true, characterData: true });
+
+    engine.update(theme);
+
+    expect(mutations.takeRecords()).toHaveLength(0);
+    expect(document.querySelectorAll("#uwac-filter-theme")).toHaveLength(1);
+    mutations.disconnect();
+    engine.remove();
+  });
+
+  it("applies the conservative theme while the page is loading", () => {
     Object.defineProperty(document, "readyState", {
       configurable: true,
       value: "loading",
@@ -112,11 +127,13 @@ describe("FilterEngine", () => {
     });
     document.dispatchEvent(new Event("DOMContentLoaded"));
 
-    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    expect(document.getElementById("uwac-filter-theme")?.textContent).toContain(
+      "color-scheme: dark",
+    );
     engine.remove();
   });
 
-  it("also corrects an early auto-dark filter after detection", () => {
+  it("updates the automatic theme after the system preference resolves", () => {
     const mediaQuery = {
       matches: true,
       addEventListener: vi.fn(),
@@ -135,7 +152,9 @@ describe("FilterEngine", () => {
 
     const engine = new FilterEngine(document, window);
     engine.apply(config("auto"));
-    expect(document.getElementById("uwac-filter-theme")).not.toBeNull();
+    expect(document.getElementById("uwac-filter-theme")?.textContent).toContain(
+      "color-scheme: dark",
+    );
 
     Object.defineProperty(document, "readyState", {
       configurable: true,
@@ -143,7 +162,9 @@ describe("FilterEngine", () => {
     });
     document.dispatchEvent(new Event("DOMContentLoaded"));
 
-    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    expect(document.getElementById("uwac-filter-theme")?.textContent).toContain(
+      "color-scheme: dark",
+    );
     engine.remove();
   });
 
@@ -164,11 +185,14 @@ describe("FilterEngine", () => {
 
     const engine = new FilterEngine(document, window);
     engine.apply(config("auto"));
-    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    const style = document.getElementById("uwac-filter-theme");
+    expect(style?.textContent).toContain("color-scheme: light");
+    expect(engine.getApplicationStatus()).toBe("light-active");
 
     mediaQuery.matches = true;
     changeListener?.();
-    expect(document.getElementById("uwac-filter-theme")).not.toBeNull();
+    expect(style?.textContent).toContain("color-scheme: dark");
+    expect(engine.getApplicationStatus()).toBe("dark-active");
 
     engine.update(config("dark"));
     expect(removeEventListener).toHaveBeenCalled();

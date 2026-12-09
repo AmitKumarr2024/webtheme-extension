@@ -1,7 +1,10 @@
 import { STORAGE_KEYS } from "@shared/constants";
 import { buildProSiteCss, readLicenseState } from "@shared/entitlement";
 import { initializeSettingsIfMissing, readSettings } from "@shared/storage";
+import { installThemeStatusController } from "./theme-status";
 import { toggleSiteTheme } from "./toggle-site-theme";
+
+installThemeStatusController(chrome);
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "install") {

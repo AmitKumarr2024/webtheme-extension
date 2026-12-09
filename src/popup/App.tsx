@@ -3,7 +3,16 @@ import { useEffect, useState } from "react";
 import type { Plan } from "@shared/entitlement";
 import { usePlan } from "@shared/entitlement/usePlan";
 import { localizedMode, t } from "@shared/i18n";
+import { getSupportedHostname } from "@shared/site-support";
 import { resolveSettings } from "@shared/storage";
+import {
+  THEME_STATUS_CHANGED,
+  THEME_STATUS_GET,
+  THEME_STATUS_RESPONSE,
+  isThemeStatusState,
+  type ThemeStatusState,
+} from "@shared/theme-status";
+import { AnalysisPanel } from "./AnalysisPanel";
 import { ModeSelector } from "@shared/ui/ModeSelector";
 import { ProSiteControls } from "@shared/ui/ProSiteControls";
 import { RangeControl } from "@shared/ui/RangeControl";
@@ -20,24 +29,31 @@ interface CurrentSite {
 
 type TabStatus = "loading" | "ready" | "unsupported";
 
-function getSupportedHostname(tabUrl: string): string | undefined {
-  let url: URL;
-  try {
-    url = new URL(tabUrl);
-  } catch {
-    return undefined;
-  }
+const THEME_STATUS_LABELS: Record<ThemeStatusState, Parameters<typeof t>[0]> = {
+  "dark-active": "themeStatusDark",
+  "light-active": "themeStatusLight",
+  disabled: "themeStatusDisabled",
+  analyzing: "themeStatusAnalyzing",
+  unsupported: "themeStatusUnsupported",
+  error: "themeStatusError",
+};
 
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    return undefined;
-  }
-
-  const isWebStore =
-    url.hostname === "chromewebstore.google.com" ||
-    (url.hostname === "chrome.google.com" &&
-      url.pathname.startsWith("/webstore"));
-  const isPdf = url.pathname.toLowerCase().endsWith(".pdf");
-  return isWebStore || isPdf ? undefined : url.hostname.toLowerCase();
+function isThemeStatusMessage(value: unknown): value is {
+  type: typeof THEME_STATUS_CHANGED | typeof THEME_STATUS_RESPONSE;
+  tabId: number;
+  status: ThemeStatusState;
+} {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "type" in value &&
+    (value.type === THEME_STATUS_CHANGED ||
+      value.type === THEME_STATUS_RESPONSE) &&
+    "tabId" in value &&
+    typeof value.tabId === "number" &&
+    "status" in value &&
+    isThemeStatusState(value.status)
+  );
 }
 
 export default function App() {
@@ -56,6 +72,7 @@ function PopupContent({ plan }: { plan: Plan }) {
   const { settings, status, writeFailed, saveSettings } = useSettings();
   const [currentSite, setCurrentSite] = useState<CurrentSite | null>(null);
   const [tabStatus, setTabStatus] = useState<TabStatus>("loading");
+  const [themeStatus, setThemeStatus] = useState<ThemeStatusState>("analyzing");
   const [shortcut, setShortcut] = useState("");
   const [showCopyFallback, setShowCopyFallback] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
@@ -71,17 +88,20 @@ function PopupContent({ plan }: { plan: Plan }) {
         }
         const tab = tabs[0];
         if (!tab?.url) {
+          setThemeStatus("unsupported");
           setTabStatus("unsupported");
           return;
         }
 
         const hostname = getSupportedHostname(tab.url);
         if (!hostname) {
+          setThemeStatus("unsupported");
           setTabStatus("unsupported");
           return;
         }
 
         setCurrentSite({ tab, hostname });
+        setThemeStatus("analyzing");
         setFaviconFailed(false);
         setTabStatus("ready");
       })
@@ -111,6 +131,55 @@ function PopupContent({ plan }: { plan: Plan }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const tabId = currentSite?.tab.id;
+    if (typeof tabId !== "number") {
+      return;
+    }
+
+    let active = true;
+    let receivedChange = false;
+    const onThemeStatusChanged = (message: unknown) => {
+      if (
+        isThemeStatusMessage(message) &&
+        message.type === THEME_STATUS_CHANGED &&
+        message.tabId === tabId
+      ) {
+        receivedChange = true;
+        setThemeStatus(message.status);
+      }
+    };
+    chrome.runtime.onMessage.addListener(onThemeStatusChanged);
+
+    void chrome.runtime
+      .sendMessage({ type: THEME_STATUS_GET, tabId })
+      .then((response: unknown) => {
+        if (
+          active &&
+          !receivedChange &&
+          isThemeStatusMessage(response) &&
+          response.type === THEME_STATUS_RESPONSE &&
+          response.tabId === tabId
+        ) {
+          setThemeStatus(response.status);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active && !receivedChange) {
+          console.error(
+            "Webpage Bulb could not read the page theme status.",
+            error,
+          );
+          setThemeStatus("error");
+        }
+      });
+
+    return () => {
+      active = false;
+      chrome.runtime.onMessage.removeListener(onThemeStatusChanged);
+    };
+  }, [currentSite?.tab.id]);
 
   async function saveGlobalEnabled(enabled: boolean): Promise<void> {
     if (!settings) {
@@ -203,6 +272,12 @@ function PopupContent({ plan }: { plan: Plan }) {
         </div>
         <h1>{t("unsupportedTitle")}</h1>
         <p>{t("unsupportedMessage")}</p>
+        <p
+          aria-live="polite"
+          className="popup-application-status popup-application-status--unsupported"
+        >
+          {t(THEME_STATUS_LABELS.unsupported)}
+        </p>
         <p className="popup-muted">{t("unsupportedHint")}</p>
       </main>
     );
@@ -271,7 +346,19 @@ function PopupContent({ plan }: { plan: Plan }) {
         <p aria-live="polite" className="popup-site-card__state">
           {t("siteState", localizedMode(config.mode))}
         </p>
+        <p
+          aria-live="polite"
+          className={`popup-application-status popup-application-status--${themeStatus}`}
+          role="status"
+        >
+          <span aria-hidden="true" />
+          {t(THEME_STATUS_LABELS[themeStatus])}
+        </p>
       </section>
+
+      {typeof currentSite.tab.id === "number" && (
+        <AnalysisPanel tabId={currentSite.tab.id} />
+      )}
 
       <section aria-label={t("themeControls")} className="popup-controls">
         <p aria-live="polite" className="popup-inline-note">

@@ -74,7 +74,10 @@ test.describe("Chrome Web Store fixture screenshots", () => {
           .locator("#uwac-filter-theme")
           .evaluate((element) => element.textContent ?? ""),
       )
-      .toContain("sepia(34%)");
+      .toContain("--wb-analysis-background:");
+    await expect(page.locator("#uwac-filter-theme")).not.toContainText(
+      "filter:",
+    );
     const options = await context.newPage();
     await options.goto(
       `chrome-extension://${session.extensionId}/options/index.html`,
