@@ -17,7 +17,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Logo } from "./Brand";
 import { brandIcon } from "./brand-assets";
 import { SupportContact } from "./SupportContact";
-import { CHROME_STORE_URL } from "./site-config";
+import { CHROME_STORE_URL, SUPPORT_EMAIL } from "./site-config";
 
 type Theme = "light" | "dark";
 
@@ -386,6 +386,9 @@ export default function App() {
             </a>
             <a href="#faq" onClick={closeMenu}>
               FAQ
+            </a>
+            <a href={`mailto:${SUPPORT_EMAIL}`} onClick={closeMenu}>
+              Contact
             </a>
             <ExtensionCta
               className="nav-cta"

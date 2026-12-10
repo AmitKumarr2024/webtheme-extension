@@ -132,6 +132,10 @@ test("marketing presents a focused free feature set", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Add to Chrome" })).toHaveCount(
     0,
   );
+  await expect(page.getByRole("link", { name: "Contact" })).toHaveAttribute(
+    "href",
+    "mailto:readzio.official@gmail.com",
+  );
   await expect(page.locator("#features")).toContainText(
     "iframes, canvas content, and complex backgrounds",
   );
