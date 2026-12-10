@@ -15,19 +15,15 @@ npm install
 npm run dev
 ```
 
-`npm run dev` continuously builds the extension into `dist/`. For a one-time
-production build, run:
+`npm run dev` continuously builds the extension into `dist/`. To prepare the
+free release, run:
 
 ```sh
-npm run build
+npm run build:free
 ```
 
-`npm run build` (or `npm run build:pro`) builds the internal Pro-capable
-channel. For the first Chrome Web Store release, use `npm run build:free` or
-`npm run package:release`. The free build has no license UI or Pro controls,
-ignores stored Pro-only settings, and removes `scripting` and optional host
-permissions from its generated manifest. The submitted ZIP is always built
-from the free channel.
+Use `npm run build:free` to create the release build in `dist/`. Use
+`npm run package:release` to build, validate, and package the release ZIP.
 
 ## Marketing website
 
@@ -42,10 +38,9 @@ npm run test:site
 ```
 
 Its production output is `site-dist/`; it does not change the extension's
-`dist/` output. The site currently presents Pro prices as planned only: there
-is no checkout, paid subscription, or activation flow. The Chrome Web Store
-listing, support email, and canonical website domain still need to be configured
-before launch.
+`dist/` output. The install button stays disabled until `CHROME_STORE_URL` is
+configured in `website/site-config.ts`. The canonical site and support contact
+are configured there as well.
 
 ## Load in Chrome
 
@@ -58,17 +53,12 @@ before launch.
 
 ## Permission justification
 
-The free-only release manifest requests `storage`, `activeTab`, and `commands`.
-Its content script matches HTTP and HTTPS pages so saved appearance preferences
-can apply automatically at page start. Chrome may treat these broad content
-script match patterns as broad site access and review them more strictly. The
-free build does not request `scripting`, optional host permissions, or site
-access for CSS injection.
-
-The internal Pro-capable build also declares `scripting` and optional HTTP/HTTPS
-host patterns. It asks for exact-site access only when a user saves Pro CSS or
-custom styles. That channel is not used for the first Store submission. Neither
-channel makes network requests or collects or sends browsing data.
+The release manifest declares exactly `storage`, `activeTab`, and `commands`.
+The content script matches HTTP and HTTPS pages so saved preferences can be
+applied at page start, but it changes a site only after that site is enabled by
+the user. This broad host access is needed for per-site automatic theming.
+Chrome may show a site-access warning. The extension makes no network requests
+and does not collect or transmit browsing data.
 
 The content script runs only in the top frame (`all_frames: false`) to avoid
 double-inverting nested frames. Iframes are not themed in this phase.
@@ -128,26 +118,8 @@ privacy statement.
 
 All visible UI text comes from the English Chrome locale. Inter is bundled
 locally; icons are bundled from tree-shaken Lucide imports. The popup displays
-only the active tab's browser-provided favicon. No extension code makes network
-requests. There is no analytics, backend, payment provider, or remote license
-validation.
-
-## Internal Pro-capable build (not for the first Store submission)
-
-The internal Pro-capable channel retains light mode for dark sites,
-sepia/warmth, five theme presets, best-effort custom colors, per-site custom
-CSS, wider brightness/contrast ranges, and the local license demo for development. It is built with
-`npm run build:pro`; it is not the first Store release. This is not a secure
-license system: client-side gating can be bypassed, and real enforcement would
-require server-side license validation.
-
-Custom CSS is limited to 12 KB and blocks imports, external URLs, and executable
-CSS constructs. It is injected with the Chrome scripting API at user origin,
-which provides a safe CSP-compatible path on strict sites such as GitHub; site
-styles can still conflict with it. Custom color overrides are best-effort and
-may not replace site-specific backgrounds or text colors. Use **Reset to
-preset** to discard manual color overrides and return to the selected preset's
-values.
+only the active tab's browser-provided favicon. The extension makes no network
+requests and has no account, analytics, or backend.
 
 `public/icons/Icon.png` is the main brand source used by the manifest, toolbar
 action, popup, and options page. Run `npm run icons:generate` to recreate the
@@ -168,16 +140,15 @@ npm run lint
 npm run test
 npx playwright install chromium
 npm run test:e2e
-npm run build
 npm run build:free
+npm run build:site
+npm run test:site
 npm audit
 npm run package:release
 ```
 
-Both production channels check that `dist/content.js` is one self-contained
-classic script without module imports/exports or dynamic imports. The free
-channel also fails the build if its output contains local mock license code,
-the demo key, Pro UI copy, or site CSS permission/injection code.
+The release build checks that `dist/content.js` is one self-contained classic
+script without module imports/exports or dynamic imports.
 
 `npm run test:e2e` builds a development test extension into `dist/` and launches
 headed Chromium with local-only fixtures. Extensions are not reliably available
@@ -186,9 +157,24 @@ E2E build grants host access only to the local `127.0.0.1` fixture origin. Run
 `npm run build:free` before loading `dist/` for Store review; `package:release`
 also builds the free channel before zipping.
 
-`npm run screenshots:store` builds the free channel and generates three fixture screenshots at the
-Chrome Web Store's 1280 x 800 px size in `docs/store/screenshots/`.
+`npm run screenshots:store` builds the free channel and generates dark-mode and
+original-colors fixture screenshots at the Chrome Web Store's 1280 x 800 px size
+in `docs/store/screenshots/`.
 `npm run package:release` creates and verifies
 `release/webpage-bulb-<manifest version>.zip`. Before each submission, bump the
 `version` in `public/manifest.json`; keep `package.json`'s version in sync when
 maintaining package metadata.
+
+## Free release checklist
+
+- [ ] Run `npm run build:free`, then `npm run package:release`.
+- [ ] Bump the version in `public/manifest.json` and keep `package.json` in sync.
+- [ ] Add the deployed privacy policy URL:
+      `https://webpage-bulb.readzio-official.workers.dev/privacy.html`.
+- [ ] Capture and verify Chrome Web Store screenshots at 1280 × 800.
+- [ ] Confirm support uses `readzio.official@gmail.com`.
+- [ ] Manually test new-install default (unchanged site), per-site ON/OFF and
+      persistence, already-dark pages, follow-system setting, fine-tuning, and the
+      keyboard shortcut.
+- [ ] Check the website on mobile and desktop, both color schemes, and verify
+      its canonical and Open Graph URLs use the deployed site URL.

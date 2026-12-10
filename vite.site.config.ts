@@ -54,7 +54,6 @@ export default defineConfig({
         index: resolve(root, "index.html"),
         privacy: resolve(root, "privacy.html"),
         terms: resolve(root, "terms.html"),
-        refunds: resolve(root, "refunds.html"),
       },
     },
   },

@@ -1,21 +1,17 @@
 import { Logo } from "./Brand";
 import { SupportContact } from "./SupportContact";
 
-type LegalDocument = "privacy" | "terms" | "refunds";
+type LegalDocument = "privacy" | "terms";
 
 const pageByPath: Record<LegalDocument, string> = {
   privacy: "Privacy Policy",
   terms: "Terms",
-  refunds: "Refund Policy",
 };
 
 function getDocument(): LegalDocument {
   const path = window.location.pathname.toLowerCase();
   if (path.endsWith("/terms.html")) {
     return "terms";
-  }
-  if (path.endsWith("/refunds.html")) {
-    return "refunds";
   }
   return "privacy";
 }
@@ -25,21 +21,22 @@ function PrivacyContent() {
     <>
       <p>
         Webpage Bulb stores appearance settings and per-site preferences in
-        Chrome extension storage on your device.
+        chrome.storage.local on your device. The extension does not send this
+        information to Webpage Bulb or to another service.
       </p>
       <p>
-        The free release does not include license activation, payment, accounts,
-        or online synchronization. Settings are used only to apply the
-        appearance choices you make.
+        The extension makes no network requests and uses no analytics. It does
+        not collect your browsing activity, sell your data, or share it with
+        third parties.
       </p>
       <p>
-        Webpage Bulb does not collect analytics, make network requests, transmit
-        browsing activity or settings, sell data, or share data with third
-        parties.
+        The website is a static site hosted on Cloudflare. Cloudflare may keep
+        standard server logs to operate and protect the site; the extension does
+        not send your settings or browsing activity to the website.
       </p>
       <p>
-        If an imported settings backup contains fields not supported by the free
-        release, they may remain in local storage but are ignored by this build.
+        Webpage Bulb is currently offered at no cost. This policy will be
+        updated before any paid feature is introduced.
       </p>
       <p className="legal-notice">
         <SupportContact />
@@ -64,30 +61,11 @@ function TermsContent() {
       </p>
       <h2>Availability and changes</h2>
       <p>
-        The extension is provided as available. Features and compatibility may
-        change as the product is maintained. No paid plan or purchase is
-        currently offered through this website.
+        Webpage Bulb is currently offered at no cost. Features and compatibility
+        may change as the product is maintained. These terms will be updated
+        before any paid feature is introduced.
       </p>
       <h2>Contact</h2>
-      <p>
-        <SupportContact />
-      </p>
-    </>
-  );
-}
-
-function RefundContent() {
-  return (
-    <>
-      <p className="legal-notice">
-        Webpage Bulb does not currently accept payments or subscriptions. There
-        are no purchases to refund at this time.
-      </p>
-      <p>
-        If paid plans are introduced, the refund and cancellation terms will be
-        published here and shown before any checkout is enabled. Do not send
-        payment for a plan based on the pricing preview.
-      </p>
       <p>
         <SupportContact />
       </p>
@@ -111,10 +89,9 @@ export default function LegalPage() {
           WEBPAGE BULB
         </p>
         <h1>{title}</h1>
-        <p className="legal-updated">Last updated: December 9, 2026</p>
+        <p className="legal-updated">Last updated: December 10, 2026</p>
         {documentType === "privacy" && <PrivacyContent />}
         {documentType === "terms" && <TermsContent />}
-        {documentType === "refunds" && <RefundContent />}
       </article>
     </main>
   );

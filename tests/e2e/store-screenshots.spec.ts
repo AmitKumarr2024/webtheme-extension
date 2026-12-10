@@ -8,10 +8,9 @@ import {
   type ExtensionSession,
 } from "./extension-session";
 import { startFixtureServer, type FixtureServer } from "./fixture-server";
-import type { LicenseState } from "../../src/shared/entitlement/license";
 import type { SettingsData } from "../../src/shared/types";
 
-test.describe("Chrome Web Store fixture screenshots", () => {
+test.describe("Free release fixture screenshots", () => {
   let fixtureServer: FixtureServer;
   let session: ExtensionSession;
   let context: BrowserContext;
@@ -32,7 +31,7 @@ test.describe("Chrome Web Store fixture screenshots", () => {
     await fixtureServer?.close();
   });
 
-  test("generates dark, light, and preset screenshots at 1280 by 800", async () => {
+  test("generates dark and original-color screenshots at 1280 by 800", async () => {
     const outputDirectory = resolve(process.cwd(), "docs/store/screenshots");
     await mkdir(outputDirectory, { recursive: true });
 
@@ -44,59 +43,15 @@ test.describe("Chrome Web Store fixture screenshots", () => {
       fullPage: false,
     });
 
-    await writeExtensionState(context, settingsFor("light"));
-    await page.goto(`${fixtureServer.origin}/dark`);
-    await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
-    await page.screenshot({
-      path: join(outputDirectory, "light-mode.png"),
-      fullPage: false,
-    });
-
-    const proLicense: LicenseState = {
-      plan: "pro",
-      key: "WEBPAGE-BULB-PRO",
-      validatedAt: Date.now(),
-    };
-    await writeExtensionState(
-      context,
-      settingsFor("sepia", {
-        presetId: "sepia-paper",
-        brightness: 100,
-        contrast: 96,
-        warmth: 34,
-      }),
-      proLicense,
-    );
+    await writeExtensionState(context, settingsFor("off"));
     await page.goto(`${fixtureServer.origin}/light`);
-    await expect
-      .poll(() =>
-        page
-          .locator("#uwac-filter-theme")
-          .evaluate((element) => element.textContent ?? ""),
-      )
-      .toContain("--wb-analysis-background:");
-    await expect(page.locator("#uwac-filter-theme")).not.toContainText(
-      "filter:",
-    );
-    const options = await context.newPage();
-    await options.goto(
-      `chrome-extension://${session.extensionId}/options/index.html`,
-    );
-    await options.getByRole("button", { name: `Allow CSS on ${host}` }).click();
-    await expect(
-      options.getByText(`Site access granted for ${host}.`),
-    ).toBeVisible();
-    await options.close();
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
     await page.screenshot({
-      path: join(outputDirectory, "sepia-preset.png"),
+      path: join(outputDirectory, "original-colors.png"),
       fullPage: false,
     });
 
-    for (const file of [
-      "dark-mode.png",
-      "light-mode.png",
-      "sepia-preset.png",
-    ]) {
+    for (const file of ["dark-mode.png", "original-colors.png"]) {
       const image = await import("node:fs/promises").then(({ readFile }) =>
         readFile(join(outputDirectory, file)),
       );

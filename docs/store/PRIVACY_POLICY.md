@@ -1,20 +1,19 @@
 # Privacy policy
 
-**Webpage Bulb** stores appearance settings and per-site preferences in Chrome's
-extension storage on this device. The free release has no license-key field,
-license activation, payment, or online account.
+**Last updated: December 10, 2026**
 
-Webpage Bulb does not collect analytics, make network requests, transmit
-browsing activity or settings, sell data, or share data with third parties.
-There is no backend or online license validation in this release.
+Webpage Bulb stores appearance settings and per-site preferences in
+`chrome.storage.local` on your device. The extension does not send this
+information to Webpage Bulb or to another service.
 
-The extension uses stored site preferences to apply appearance changes on
-matching HTTP and HTTPS pages. The free release does not inject custom CSS or
-request optional site access for CSS. If an imported settings backup contains
-fields not supported by this release, they may remain in local storage but are
-ignored by the free build.
+The extension makes no network requests and uses no analytics. It does not
+collect your browsing activity, sell your data, or share it with third parties.
 
-**Contact:** [your support email]
+The website is a static site hosted on Cloudflare. Cloudflare may keep standard
+server logs to operate and protect the site. The extension does not send your
+settings or browsing activity to the website.
 
-This policy must be reviewed and updated before adding a licensing backend,
-payment provider, analytics, or any other network-based service.
+Webpage Bulb is currently offered at no cost. This policy will be updated
+before any paid feature is introduced.
+
+**Contact:** [readzio.official@gmail.com](mailto:readzio.official@gmail.com)

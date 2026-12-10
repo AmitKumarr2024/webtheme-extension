@@ -96,37 +96,62 @@ test("hero preview follows the per-site dark-mode switch", async ({ page }) => {
   await expect(preview).toBeVisible();
 });
 
-test("marketing distinguishes the free toggle from planned Pro themes", async ({
-  page,
-}) => {
+test("marketing presents a focused free feature set", async ({ page }) => {
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Dark Mode, Per Site" }),
+    page.getByRole("heading", { name: "Dark mode, your terms." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Themes & Colors" }),
+    page.getByRole("heading", { name: "Your choice is remembered" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Reading Mode" }),
+    page.getByRole("heading", { name: "Follow your system theme" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Custom CSS & More" }),
+    page.getByRole("heading", { name: "Fine-tune the look" }),
   ).toBeVisible();
-  await expect(page.locator("#features")).not.toContainText("Force Light Mode");
-  await expect(page.locator("#features")).toContainText("planned Pro features");
-
-  await page.goto("/#pricing");
-  await expect(page.locator(".price-card").first()).toContainText(
-    "Dark mode on/off per site",
+  await expect(
+    page.getByRole("heading", { name: "A quick keyboard shortcut" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Private and local" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Coming soon to the Chrome Web Store",
+    }),
+  ).toHaveCount(3);
+  await expect(
+    page
+      .getByRole("button", {
+        name: "Coming soon to the Chrome Web Store",
+      })
+      .first(),
+  ).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Add to Chrome" })).toHaveCount(
+    0,
   );
-  await expect(page.locator(".price-card__availability")).toHaveText([
-    "Coming soon",
-    "Coming soon",
-  ]);
+  await expect(page.locator("#features")).toContainText(
+    "iframes, canvas content, and complex backgrounds",
+  );
+  await expect(page.locator("#features")).toContainText(
+    "popup’s collapsed Fine-tune section",
+  );
+  await expect(page.locator("a[href='#pricing']")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: /buy|upgrade|checkout/i }),
-  ).toHaveCount(0);
+    page.locator('.faq-answer a[href="mailto:readzio.official@gmail.com"]'),
+  ).toHaveCount(1);
+});
+
+test("public website copy contains no paid-plan language", async ({ page }) => {
+  for (const path of ["/", "/privacy.html", "/terms.html"]) {
+    await page.goto(path);
+    const text = await page.locator("body").innerText();
+    expect(text, `unexpected paid-plan wording on ${path}`).not.toMatch(
+      /\b(?:pro|pricing|checkout|subscription|license)\b/i,
+    );
+  }
 });
 
 test("hero brightness control changes the mock page", async ({ page }) => {
@@ -138,7 +163,7 @@ test("hero brightness control changes the mock page", async ({ page }) => {
   const initialFilter = await sampleSite.evaluate(
     (element) => getComputedStyle(element).filter,
   );
-  await page.getByLabel("Brightness").press("End");
+  await page.getByRole("slider", { name: "Brightness" }).press("End");
   await expect(page.locator(".mini-popup__state")).toContainText(
     "120% brightness",
   );
@@ -162,50 +187,6 @@ test("hero preview controls respect reduced motion", async ({ page }) => {
   });
   expect(parseFloat(motion.animationDuration)).toBeLessThanOrEqual(0.001);
   expect(parseFloat(motion.transitionDuration)).toBeLessThanOrEqual(0.001);
-});
-
-test("pricing and extension actions are clearly unavailable", async ({
-  page,
-}) => {
-  await page.goto("/#pricing");
-
-  await expect(page.locator(".price-card__availability")).toHaveText([
-    "Coming soon",
-    "Coming soon",
-  ]);
-  await expect(
-    page.getByRole("button", { name: "Checkout coming soon" }),
-  ).toHaveCount(2);
-  await expect(
-    page.getByRole("button", { name: "Checkout coming soon" }).nth(0),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Checkout coming soon" }).nth(1),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("link", { name: "Extension coming soon" }).first(),
-  ).toHaveAttribute("href", "#install");
-  await expect(
-    page.getByRole("link", { name: /buy|upgrade|checkout/i }),
-  ).toHaveCount(0);
-});
-
-test("pricing is transparent that paid plans are unavailable", async ({
-  page,
-}) => {
-  await page.goto("/#pricing");
-
-  await expect(
-    page.getByRole("heading", { name: "Simple Pricing. Better Browsing." }),
-  ).toBeVisible();
-  await expect(page.getByText("₹150", { exact: true })).toBeVisible();
-  await expect(page.getByText("₹699", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(/checkout and subscriptions are not available yet/i),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Checkout coming soon" }).first(),
-  ).toBeDisabled();
 });
 
 test("FAQ accordion exposes answers and toggles by keyboard", async ({
@@ -237,9 +218,9 @@ test("mobile navigation opens and closes after navigation", async ({
   ).toBeVisible();
   await page
     .getByRole("navigation")
-    .getByRole("link", { name: "Pricing" })
+    .getByRole("link", { name: "Features" })
     .click();
-  await expect(page).toHaveURL(/#pricing$/);
+  await expect(page).toHaveURL(/#features$/);
   await expect(
     page.getByRole("button", { name: "Open navigation" }),
   ).toHaveAttribute("aria-expanded", "false");
@@ -250,18 +231,19 @@ test("legal routes render the matching policy", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Privacy Policy" }),
   ).toBeVisible();
-  await expect(page.getByText(/does not collect analytics/i)).toBeVisible();
+  await expect(page.getByText(/uses no analytics/i)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "readzio.official@gmail.com" }),
+  ).toHaveAttribute("href", "mailto:readzio.official@gmail.com");
 
   await page.goto("/terms.html");
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
-
-  await page.goto("/refunds.html");
   await expect(
-    page.getByRole("heading", { name: "Refund Policy" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/does not currently accept payments/i),
-  ).toBeVisible();
+    page.getByRole("link", { name: "readzio.official@gmail.com" }),
+  ).toHaveAttribute("href", "mailto:readzio.official@gmail.com");
+  await expect(page.getByText("Last updated: December 10, 2026")).toHaveCount(
+    1,
+  );
 });
 
 test("footer policy links and static site resources resolve without console errors", async ({
@@ -286,7 +268,7 @@ test("footer policy links and static site resources resolve without console erro
   await expect(page).toHaveTitle("Webpage Bulb — Your web, your way");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    /Take control of how you browse/,
+    /Opt in to dark mode one website at a time/,
   );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
@@ -304,11 +286,13 @@ test("footer policy links and static site resources resolve without console erro
     "href",
     "/favicon.svg",
   );
+  await expect(
+    page.getByRole("link", { name: "readzio.official@gmail.com" }),
+  ).toHaveAttribute("href", "mailto:readzio.official@gmail.com");
 
   for (const [label, pathname, heading] of [
     ["Privacy Policy", "privacy.html", "Privacy Policy"],
     ["Terms", "terms.html", "Terms"],
-    ["Refund Policy", "refunds.html", "Refund Policy"],
   ]) {
     const link = page.locator("footer").getByRole("link", { name: label });
     await expect(link).toHaveAttribute("href", pathname);

@@ -1,20 +1,14 @@
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
-  Check,
   ChevronDown,
-  CircleHelp,
-  Contrast,
+  Command,
   Globe2,
   Menu,
   Monitor,
   Moon,
-  Palette,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -23,18 +17,46 @@ import type { CSSProperties, ReactNode } from "react";
 import { Logo } from "./Brand";
 import { brandIcon } from "./brand-assets";
 import { SupportContact } from "./SupportContact";
-import {
-  CHROME_STORE_URL,
-  formatPrice,
-  PRICING,
-  SUPPORT_EMAIL,
-} from "./site-config";
+import { CHROME_STORE_URL } from "./site-config";
 
 type Theme = "light" | "dark";
-const extensionCtaLabel = CHROME_STORE_URL
-  ? "Add to Chrome"
-  : "Extension coming soon";
-const extensionCtaHref = CHROME_STORE_URL || "#install";
+
+function ExtensionCta({
+  className,
+  icon,
+}: {
+  className: string;
+  icon?: ReactNode;
+}) {
+  const label = CHROME_STORE_URL
+    ? "Add to Chrome"
+    : "Coming soon to the Chrome Web Store";
+
+  if (!CHROME_STORE_URL) {
+    return (
+      <button
+        aria-disabled="true"
+        className={`${className} is-unavailable`}
+        disabled
+        type="button"
+      >
+        {label}
+      </button>
+    );
+  }
+
+  return (
+    <a
+      className={className}
+      href={CHROME_STORE_URL}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label}
+      {icon}
+    </a>
+  );
+}
 
 const highlights = [
   {
@@ -59,106 +81,36 @@ const features = [
     icon: Moon,
     title: "Dark Mode, Per Site",
     description:
-      "Nothing changes until you turn dark mode on for that site. Switch it off any time.",
-    label: "Included",
-    className: "feature-card--wide",
-  },
-  {
-    icon: Monitor,
-    title: "Follow System Theme",
-    description:
-      "An optional global setting follows your device’s color preference.",
-    label: "Included",
-    className: "",
-  },
-  {
-    icon: Contrast,
-    title: "Brightness & Contrast",
-    description:
-      "Fine-tune the page with accessible sliders and reset them at any time.",
-    label: "Included",
-    className: "",
-  },
-  {
-    icon: Palette,
-    title: "Themes & Colors",
-    description:
-      "Choose from curated themes or create a palette with custom colors.",
-    label: "Planned Pro",
-    className: "",
-  },
-  {
-    icon: BookOpen,
-    title: "Reading Mode",
-    description:
-      "Set a warm sepia tone and adjust warmth for comfortable reading.",
-    label: "Planned Pro",
-    className: "",
+      "Nothing changes until you switch it on for a site. Turn it off whenever you like.",
   },
   {
     icon: Globe2,
-    title: "Private, Local Settings",
-    description: "Your site choices stay in Chrome storage on your device.",
-    label: "Included",
-    className: "",
-  },
-  {
-    icon: Sparkles,
-    title: "Custom CSS & More",
+    title: "Your choice is remembered",
     description:
-      "Add site-specific CSS and unlock extended brightness and contrast ranges.",
-    label: "Planned Pro",
-    className: "feature-card--wide",
-  },
-];
-
-const plans = [
-  {
-    name: "Free",
-    price: formatPrice(PRICING.free.amount),
-    period: PRICING.free.period,
-    description: "One clear control for the sites you want to darken.",
-    features: [
-      "Dark mode on/off per site",
-      "Brightness and contrast fine-tuning",
-      "Optional follow-system default",
-      "Private, local settings",
-    ],
-    action: extensionCtaLabel,
-    href: extensionCtaHref,
-    featured: false,
+      "Your setting is saved for each site. Pages that are already dark are left alone.",
   },
   {
-    name: "Pro Monthly",
-    price: formatPrice(PRICING.proMonthly.amount),
-    period: PRICING.proMonthly.period,
-    description: "More ways to personalize, planned for a future release.",
-    features: [
-      "Everything in Free",
-      "Five theme presets",
-      "Sepia and warm reading tone",
-      "Custom colors and site CSS",
-      "Extended adjustment ranges",
-    ],
-    action: "Checkout coming soon",
-    href: undefined,
-    featured: false,
+    icon: Monitor,
+    title: "Follow your system theme",
+    description:
+      "An optional global setting follows your device’s light or dark preference.",
   },
   {
-    name: "Pro Yearly",
-    price: formatPrice(PRICING.proYearly.amount),
-    period: PRICING.proYearly.period,
-    description: "A future bundle of advanced themes and controls.",
-    features: [
-      "Everything in Free",
-      "Five theme presets",
-      "Sepia and warm reading tone",
-      "Custom colors and site CSS",
-      "Extended adjustment ranges",
-    ],
-    action: "Checkout coming soon",
-    href: undefined,
-    featured: true,
+    icon: SlidersHorizontal,
+    title: "Fine-tune the look",
+    description:
+      "Adjust brightness and contrast in the popup’s collapsed Fine-tune section.",
+  },
+  {
+    icon: Command,
+    title: "A quick keyboard shortcut",
+    description: "Toggle dark mode for the current site with Alt+Shift+D.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Private and local",
+    description:
+      "No account, tracking, analytics, or network requests. Your settings stay on your device.",
   },
 ];
 
@@ -169,29 +121,19 @@ const questions = [
       "It works on many regular HTTP and HTTPS pages, but not every site renders the same way. Browser-protected pages, Chrome Web Store pages, PDF viewers and some local files are unavailable. Iframes, shadow DOM, canvas content and complex layouts may not theme as expected.",
   },
   {
-    question: "Can I switch between Dark and Light Mode?",
+    question: "Does dark mode change every website automatically?",
     answer:
-      "Free focuses on turning dark mode on or off for each site. Follow System Theme is an optional global setting. Advanced themes, including light mode, are planned for Pro.",
+      "No. A site stays in its original colors until you turn dark mode on for it. Your choice is saved per site, and you can switch it off at any time.",
   },
   {
-    question: "Does it remember my website preferences?",
+    question: "What happens on a site that is already dark?",
     answer:
-      "Yes. Your dark-mode choice is saved for each site and applied on later visits.",
+      "Webpage Bulb detects already-dark pages and leaves their colors alone to avoid double-inverting them.",
   },
   {
-    question: "What is included in Pro?",
+    question: "Can I follow my device’s theme or adjust brightness?",
     answer:
-      "Themes and presets, custom colors, warm reading tone, site CSS and extended controls are planned for Pro. Checkout is not available yet, so please do not send payment.",
-  },
-  {
-    question: "Can I cancel my subscription?",
-    answer:
-      "There are no active subscriptions or purchases yet. Billing and cancellation will be explained before checkout is enabled.",
-  },
-  {
-    question: "How do I activate Pro after purchasing?",
-    answer:
-      "Pro is not available for purchase or activation yet. Please do not send payment; activation instructions will be published when billing is ready.",
+      "Yes. Follow System Theme is an optional global setting. Brightness and contrast sliders are under Fine-tune in the popup.",
   },
   {
     question: "Is my browsing data collected?",
@@ -200,12 +142,10 @@ const questions = [
   },
   {
     question: "How do I contact support?",
-    answer: SUPPORT_EMAIL ? (
+    answer: (
       <>
         Email us at <SupportContact />.
       </>
-    ) : (
-      "Support email is not configured yet."
     ),
   },
 ];
@@ -444,22 +384,13 @@ export default function App() {
             <a href="#how-it-works" onClick={closeMenu}>
               How it works
             </a>
-            <a href="#pricing" onClick={closeMenu}>
-              Pricing
-            </a>
             <a href="#faq" onClick={closeMenu}>
               FAQ
             </a>
-            <a
+            <ExtensionCta
               className="nav-cta"
-              href={extensionCtaHref}
-              onClick={closeMenu}
-              rel={CHROME_STORE_URL ? "noopener noreferrer" : undefined}
-              target={CHROME_STORE_URL ? "_blank" : undefined}
-            >
-              {extensionCtaLabel}
-              <ArrowUpRight aria-hidden="true" size={14} />
-            </a>
+              icon={<ArrowUpRight aria-hidden="true" size={14} />}
+            />
           </nav>
         </div>
       </header>
@@ -472,28 +403,19 @@ export default function App() {
               YOUR WEB, YOUR WAY
             </p>
             <h1 id="hero-title">
-              Your Websites.
+              Dark mode,
               <br />
-              Your <span className="gradient-text">Perfect Theme.</span>
+              <span className="gradient-text">your terms.</span>
             </h1>
             <p className="hero__description">
-              Give each website a calmer look, only when you want it. Turn dark
-              mode on or off for the current site.
+              A calmer look for the websites you choose. Nothing changes until
+              you turn dark mode on for that site.
             </p>
             <div className="hero__actions">
-              <a
+              <ExtensionCta
                 className="button button--primary"
-                href={extensionCtaHref}
-                rel={CHROME_STORE_URL ? "noopener noreferrer" : undefined}
-                target={CHROME_STORE_URL ? "_blank" : undefined}
-              >
-                {extensionCtaLabel}
-                <ArrowRight aria-hidden="true" size={16} />
-              </a>
-              <a className="button button--secondary" href="#pricing">
-                Explore Pro
-                <ArrowDown aria-hidden="true" size={15} />
-              </a>
+                icon={<ArrowRight aria-hidden="true" size={16} />}
+              />
             </div>
             <p className="hero__fineprint">
               No account. No tracking. Your choice per site.
@@ -541,63 +463,31 @@ export default function App() {
             </div>
           </div>
           <div className="feature-grid">
-            {features.map(
-              ({ icon: Icon, title, description, label, className }, index) => (
-                <article
-                  className={`feature-card ${className}`}
-                  key={title}
-                  style={{ "--card-index": index } as CSSProperties}
-                >
-                  <div className="feature-card__top">
-                    <span className="feature-card__icon">
-                      <Icon aria-hidden="true" size={19} />
-                    </span>
-                    <span
-                      className={`feature-label${label === "Planned Pro" ? " feature-label--planned" : ""}`}
-                    >
-                      {label === "Included" ? (
-                        <Check aria-hidden="true" size={11} />
-                      ) : (
-                        <Sparkles aria-hidden="true" size={11} />
-                      )}
-                      {label}
-                    </span>
+            {features.map(({ icon: Icon, title, description }, index) => (
+              <article
+                className="feature-card"
+                key={title}
+                style={{ "--card-index": index } as CSSProperties}
+              >
+                <div className="feature-card__top">
+                  <span className="feature-card__icon">
+                    <Icon aria-hidden="true" size={19} />
+                  </span>
+                </div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+                {index === 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="feature-visual feature-visual--dark"
+                  >
+                    <div className="feature-visual__sun" />
+                    <div className="feature-visual__moon" />
                   </div>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                  {index === 0 && (
-                    <div
-                      aria-hidden="true"
-                      className="feature-visual feature-visual--dark"
-                    >
-                      <div className="feature-visual__sun" />
-                      <div className="feature-visual__moon" />
-                    </div>
-                  )}
-                  {index === 7 && (
-                    <div aria-hidden="true" className="code-lines">
-                      <span>
-                        <i>body</i> <b>{"{"}</b>
-                      </span>
-                      <span>
-                        &nbsp;&nbsp;color: <em>#e8e4f2</em>;
-                      </span>
-                      <span>
-                        &nbsp;&nbsp;background: <em>#100c20</em>;
-                      </span>
-                      <span>
-                        <b>{"}"}</b>
-                      </span>
-                    </div>
-                  )}
-                </article>
-              ),
-            )}
+                )}
+              </article>
+            ))}
           </div>
-          <p className="features-note">
-            Themes, colors, reading tone and custom CSS are planned Pro
-            features. Checkout and Pro activation are not available yet.
-          </p>
           <p className="features-note">
             Some pages—especially iframes, canvas content, and complex
             backgrounds—may not theme perfectly.
@@ -669,84 +559,6 @@ export default function App() {
         </section>
 
         <section
-          aria-labelledby="pricing-title"
-          className="pricing-section section-wrap section-space"
-          id="pricing"
-        >
-          <div className="section-heading section-heading--center">
-            <p className="eyebrow">
-              <span className="eyebrow__line" />
-              NO SURPRISES
-            </p>
-            <h2 id="pricing-title">Simple Pricing. Better Browsing.</h2>
-            <p className="section-heading__sub">
-              Dark mode is free. Advanced themes are planned for later.
-            </p>
-          </div>
-          <div className="pricing-notice" role="note">
-            <CircleHelp aria-hidden="true" size={16} />
-            <span>
-              Pro prices are planned. Checkout and subscriptions are not
-              available yet—please do not send payment.
-            </span>
-          </div>
-          <div className="pricing-grid">
-            {plans.map((plan) => (
-              <article
-                className={`price-card${plan.featured ? " price-card--featured" : ""}`}
-                key={plan.name}
-              >
-                {plan.featured && (
-                  <span className="best-value">BEST VALUE</span>
-                )}
-                <div className="price-card__heading">
-                  <span>{plan.name}</span>
-                  {plan.featured && <Sparkles aria-hidden="true" size={15} />}
-                </div>
-                {plan.name.startsWith("Pro") && (
-                  <span className="price-card__availability">Coming soon</span>
-                )}
-                <p className="price-card__description">{plan.description}</p>
-                <div className="price">
-                  <strong>{plan.price}</strong>
-                  <span>{plan.period}</span>
-                </div>
-                <ul className="price-features">
-                  {plan.features.map((feature) => (
-                    <li key={feature}>
-                      <Check aria-hidden="true" size={15} />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                {plan.href ? (
-                  <a
-                    className="button button--primary price-card__cta"
-                    href={plan.href}
-                  >
-                    {plan.action}
-                    <ArrowRight aria-hidden="true" size={15} />
-                  </a>
-                ) : (
-                  <button
-                    aria-disabled="true"
-                    className="button button--disabled price-card__cta"
-                    disabled
-                    type="button"
-                  >
-                    {plan.action}
-                  </button>
-                )}
-              </article>
-            ))}
-          </div>
-          <p className="pricing-footnote">
-            No charges are taken. Subscription terms and cancellation details
-            will be published before billing opens.
-          </p>
-        </section>
-
-        <section
           aria-labelledby="faq-title"
           className="faq-section section-space"
           id="faq"
@@ -798,14 +610,15 @@ export default function App() {
               <p className="eyebrow">READY WHEN YOU ARE</p>
               <h2 id="install-title">Make the web feel like yours.</h2>
               <p>
-                The Chrome Web Store listing is not live yet. We’ll update this
-                page when the extension is available to install.
+                {CHROME_STORE_URL
+                  ? "Install Webpage Bulb from the Chrome Web Store and choose which sites to darken."
+                  : "The extension is not available in the Chrome Web Store yet. We’ll update this page when it is ready."}
               </p>
             </div>
-            <a className="button button--primary" href="#how-it-works">
-              See how it works
-              <ArrowRight aria-hidden="true" size={15} />
-            </a>
+            <ExtensionCta
+              className="button button--primary"
+              icon={<ArrowRight aria-hidden="true" size={15} />}
+            />
           </div>
         </section>
       </main>
@@ -825,24 +638,13 @@ export default function App() {
               <h2>Explore</h2>
               <a href="#features">Features</a>
               <a href="#how-it-works">How it works</a>
-              <a href="#pricing">Pricing</a>
               <a href="#faq">FAQ</a>
             </div>
             <div className="footer-column">
               <h2>Product</h2>
-              <a
-                href={CHROME_STORE_URL || "#install"}
-                rel={CHROME_STORE_URL ? "noopener noreferrer" : undefined}
-                target={CHROME_STORE_URL ? "_blank" : undefined}
-              >
-                {CHROME_STORE_URL
-                  ? "Chrome Web Store"
-                  : "Chrome Web Store — coming soon"}
-              </a>
-              <a href="#pricing">Pro plans</a>
+              <a href="#install">Get the extension</a>
               <a href="privacy.html">Privacy Policy</a>
               <a href="terms.html">Terms</a>
-              <a href="refunds.html">Refund Policy</a>
             </div>
             <div className="footer-column footer-support">
               <h2>Say hello</h2>

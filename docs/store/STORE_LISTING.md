@@ -3,7 +3,7 @@
 ## Product details
 
 - **Name:** Webpage Bulb
-- **Short description:** Dark mode on or off per site, with private, local settings.
+- **Short description:** Dark mode on the sites you choose, with private, local settings.
 - **Suggested category:** Productivity
 - **Language:** English
 - **Single purpose:** Let users customize the visual appearance of websites and save appearance preferences per site.
@@ -31,18 +31,11 @@ handled only while the site toggle is on.
 
 Settings stay in Chrome's local extension storage. The extension does not
 collect analytics, make network requests, or send browsing or settings data to a
-server. This free release has no license-key field, upgrade controls, payment
-flow, or online license activation.
+server. There is no account or tracking.
 
 The free release requests storage for local preferences, active-tab access for
-the popup's current-site display, and commands for its keyboard shortcut. It
-does not request the scripting permission or optional site access for custom
-CSS.
-
-Theme presets, custom colors, sepia reading tone, per-site custom CSS, light
-mode for dark sites, and extended adjustment ranges are planned Pro features.
-They are not included in the free-only extension package. Pro is coming soon;
-there are no payment links or active checkout.
+the popup's current-site display, and commands for its keyboard shortcut. Its
+content script applies dark mode only on sites a user has turned on.
 
 ## Listing assets
 
