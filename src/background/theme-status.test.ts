@@ -97,6 +97,7 @@ describe("tab-specific toolbar theme status", () => {
     ["light-active", "ON", "#2563eb"],
     ["disabled", "OFF", "#6b7280"],
     ["analyzing", "...", "#b7791f"],
+    ["reload-required", "R", "#b7791f"],
     ["unsupported", "—", "#6b7280"],
     ["error", "!", "#b42318"],
   ] as const)(
@@ -161,6 +162,28 @@ describe("tab-specific toolbar theme status", () => {
       7,
       expect.objectContaining({ type: "theme-status:query" }),
     );
+  });
+
+  it("requests a reload when a supported page has no content-script receiver", async () => {
+    const { api, updated } = createController();
+    vi.mocked(api.tabs.sendMessage).mockRejectedValue(
+      new Error(
+        "Could not establish connection. Receiving end does not exist.",
+      ),
+    );
+
+    updated.emit(21, { status: "complete" }, { url: "https://claude.ai/" });
+
+    await vi.waitFor(() => {
+      expect(api.action.setBadgeText).toHaveBeenLastCalledWith({
+        text: "R",
+        tabId: 21,
+      });
+    });
+    expect(api.action.setBadgeBackgroundColor).toHaveBeenLastCalledWith({
+      color: "#b7791f",
+      tabId: 21,
+    });
   });
 
   it("preserves active state on same-host SPA URLs and clears closed tabs", () => {

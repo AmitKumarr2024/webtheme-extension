@@ -75,7 +75,7 @@ export class FilterEngine implements ThemeEngine {
   private youtubeNativeDark: boolean | undefined;
   private youtubeDesiredDark: boolean | undefined;
   private youtubeThemeObserver: MutationObserver | undefined;
-  private initialBodyWasMissing = false;
+  private automaticAnalysisActive = false;
   private readonly analyzer: PageAnalyzer;
   private readonly analysisListeners = new Set<AnalysisListener>();
   private themeApplied = false;
@@ -89,15 +89,8 @@ export class FilterEngine implements ThemeEngine {
   private readonly onDomContentLoaded = (): void => {
     this.waitingForDomContentLoaded = false;
     this.captureNativeDarkState();
-    if (
-      this.config &&
-      this.config.mode !== "off" &&
-      !isYouTubeHost(this.view.location.hostname)
-    ) {
-      if (!this.initialBodyWasMissing) {
-        this.analyzer.runQuick();
-      }
-      this.initialBodyWasMissing = false;
+    if (this.shouldRunAutomaticAnalysis()) {
+      this.startAutomaticAnalysis();
     }
     this.render();
   };
@@ -119,12 +112,12 @@ export class FilterEngine implements ThemeEngine {
     this.config = config;
     this.captureNativeDarkState();
     this.configureMediaListener();
-    if (
-      config.mode !== "off" &&
-      this.analyzer.getSnapshot().status === "idle"
-    ) {
-      this.initialBodyWasMissing = !this.document.body;
-      this.analyzer.runQuick();
+    if (this.shouldRunAutomaticAnalysis()) {
+      if (this.document.body) {
+        this.startAutomaticAnalysis();
+      }
+    } else {
+      this.stopAutomaticAnalysis();
     }
     this.render();
   }
@@ -135,6 +128,7 @@ export class FilterEngine implements ThemeEngine {
 
   remove(): void {
     this.config = undefined;
+    this.stopAutomaticAnalysis();
     this.removeMediaListener();
     this.removeDomContentLoadedListener();
     this.analyzer.dispose();
@@ -244,6 +238,7 @@ export class FilterEngine implements ThemeEngine {
     this.applicationError = false;
     const config = this.config;
     if (!config || config.mode === "off") {
+      this.stopAutomaticAnalysis();
       this.removeDomContentLoadedListener();
       this.analyzer.setRolesActive(false);
       if (this.analyzer.getSnapshot().adaptive) {
@@ -252,32 +247,6 @@ export class FilterEngine implements ThemeEngine {
       this.restoreYouTubeTheme();
       this.removeStyle();
       this.themeApplied = false;
-      this.publishAnalysis();
-      return;
-    }
-
-    if (this.isDarkAppearanceRequested()) {
-      this.captureNativeDarkState();
-      if (this.nativePageIsDark) {
-        this.removeDomContentLoadedListener();
-        this.analyzer.setRolesActive(false);
-        this.removeStyle();
-        this.themeApplied = false;
-        this.publishAnalysis();
-        return;
-      }
-    }
-
-    if (isYouTubeHost(this.view.location.hostname)) {
-      this.removeDomContentLoadedListener();
-      this.analyzer.setRolesActive(false);
-      this.applyYouTubeTheme(config);
-      const css = generateYouTubeCss(config, this.mediaQuery?.matches ?? false);
-      this.themeApplied =
-        this.setStyle(css) &&
-        this.document.documentElement.hasAttribute("dark") ===
-          (this.youtubeDesiredDark ?? false);
-      this.applicationError = !this.themeApplied;
       this.publishAnalysis();
       return;
     }
@@ -294,6 +263,38 @@ export class FilterEngine implements ThemeEngine {
       );
     }
 
+    if (this.isDarkAppearanceRequested()) {
+      this.captureNativeDarkState();
+      if (this.nativePageIsDark === undefined && !this.document.body) {
+        this.themeApplied = false;
+        return;
+      }
+      if (this.nativePageIsDark) {
+        this.stopAutomaticAnalysis();
+        this.removeDomContentLoadedListener();
+        this.analyzer.setRolesActive(false);
+        this.removeStyle();
+        this.themeApplied = false;
+        this.publishAnalysis();
+        return;
+      }
+    }
+
+    if (isYouTubeHost(this.view.location.hostname)) {
+      this.stopAutomaticAnalysis();
+      this.removeDomContentLoadedListener();
+      this.analyzer.setRolesActive(false);
+      this.applyYouTubeTheme(config);
+      const css = generateYouTubeCss(config, this.mediaQuery?.matches ?? false);
+      this.themeApplied =
+        this.setStyle(css) &&
+        this.document.documentElement.hasAttribute("dark") ===
+          (this.youtubeDesiredDark ?? false);
+      this.applicationError = !this.themeApplied;
+      this.publishAnalysis();
+      return;
+    }
+
     const analysis = this.analyzer.getSnapshot();
     if (this.isAdaptiveAnalysisReady(analysis)) {
       this.analyzer.setRolesActive(true);
@@ -303,7 +304,7 @@ export class FilterEngine implements ThemeEngine {
         this.mediaQuery?.matches ?? false,
       );
       this.themeApplied = this.setStyle(
-        generateAdaptiveThemeCss(map),
+        `${generateAdaptiveThemeCss(map)}\n${this.analyzer.getSurfaceThemeCss(map)}`,
         this.analyzer.getOpenShadowRoots(),
       );
       this.applicationError = !this.themeApplied;
@@ -351,6 +352,36 @@ export class FilterEngine implements ThemeEngine {
       this.config?.mode === "dark" ||
       (this.config?.mode === "auto" && (this.mediaQuery?.matches ?? false))
     );
+  }
+
+  private shouldRunAutomaticAnalysis(): boolean {
+    return (
+      Boolean(this.config) &&
+      this.config?.mode !== "off" &&
+      !isYouTubeHost(this.view.location.hostname) &&
+      !(this.isDarkAppearanceRequested() && this.nativePageIsDark)
+    );
+  }
+
+  private startAutomaticAnalysis(): void {
+    if (this.automaticAnalysisActive || !this.document.body) {
+      return;
+    }
+    this.automaticAnalysisActive = true;
+    this.analyzer.setAdaptive(true);
+    this.analyzer.runQuick();
+    this.analyzer.runDeep();
+  }
+
+  private stopAutomaticAnalysis(): void {
+    if (!this.automaticAnalysisActive) {
+      this.analyzer.cancelPendingDeepScan();
+      this.analyzer.setAdaptive(false);
+      return;
+    }
+    this.automaticAnalysisActive = false;
+    this.analyzer.cancelPendingDeepScan();
+    this.analyzer.setAdaptive(false);
   }
 
   private publishAnalysis(): void {

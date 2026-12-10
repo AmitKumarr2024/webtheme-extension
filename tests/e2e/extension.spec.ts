@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import type { LicenseState } from "../../src/shared/entitlement/license";
 import type { SettingsData } from "../../src/shared/types";
 import type { AnalysisPortEvent } from "../../src/content/analysis/types";
+import { auditVisibleContrast } from "../utils/contrast-audit";
 import {
   emptySettings,
   getExtensionWorker,
@@ -117,6 +118,36 @@ test.describe("Webpage Bulb extension", () => {
           });
         }),
       { targetTabId: tabId, adaptive: enabled },
+    );
+  }
+
+  async function waitForDeepAnalysis(tabId: number): Promise<void> {
+    const worker = await getExtensionWorker(context);
+    await worker.evaluate(
+      (targetTabId) =>
+        new Promise<void>((resolve, reject) => {
+          const port = chrome.tabs.connect(targetTabId, {
+            name: "webpage-bulb-analysis",
+          });
+          const timeout = setTimeout(() => {
+            port.disconnect();
+            reject(new Error("Timed out waiting for automatic deep analysis."));
+          }, 30000);
+          port.onMessage.addListener((message: AnalysisPortEvent) => {
+            if (
+              message.type === "analysis:state" &&
+              message.snapshot.runMode === "deep" &&
+              message.snapshot.status === "ready" &&
+              message.snapshot.progress === 100
+            ) {
+              clearTimeout(timeout);
+              port.disconnect();
+              resolve();
+            }
+          });
+          port.postMessage({ type: "analysis:state" });
+        }),
+      tabId,
     );
   }
 
@@ -281,6 +312,81 @@ test.describe("Webpage Bulb extension", () => {
     );
   });
 
+  test("audits contrast before and after dark mode across realistic site fixtures", async () => {
+    test.setTimeout(120000);
+    const fixtures = [
+      ["/article", "article/blog"],
+      ["/docs", "documentation and code"],
+      ["/dashboard", "dashboard, cards, and tables"],
+      ["/form", "form controls and states"],
+      ["/dark", "already-dark"],
+    ] as const;
+    const results: Array<{
+      fixture: string;
+      before: number;
+      after: number;
+      skipped: number;
+    }> = [];
+
+    for (const [path, name] of fixtures) {
+      const page = await openFixture(path);
+      const before = await page.evaluate(auditVisibleContrast);
+      if (path === "/dashboard") {
+        await page.evaluate(() => {
+          const hiddenNavigation = document.createElement("div");
+          hiddenNavigation.hidden = true;
+          hiddenNavigation.innerHTML = Array.from(
+            { length: 220 },
+            () => "<span></span>",
+          ).join("");
+          document.body.prepend(hiddenNavigation);
+        });
+      }
+      await writeExtensionState(context, makeSettings(fixtureHost, "dark"));
+      if (path === "/dark") {
+        await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
+      } else {
+        await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
+        await waitForDeepAnalysis(await getActiveTabId());
+      }
+      if (path === "/article") {
+        await page.getByRole("link", { name: "Stories" }).hover();
+      }
+      if (path === "/form") {
+        await page.locator('input[placeholder="Your name"]').focus();
+      }
+      const after = await page.evaluate(auditVisibleContrast);
+      if (path === "/dashboard") {
+        await expect(page.locator(".card")).toHaveCount(3);
+        for (const card of await page.locator(".card").all()) {
+          await expect(card).toHaveAttribute(
+            "data-webpage-bulb-analysis",
+            /surface/,
+          );
+          await expect(card).not.toHaveCSS(
+            "background-color",
+            "rgb(255, 255, 255)",
+          );
+        }
+      }
+      results.push({
+        fixture: name,
+        before: before.violations.length,
+        after: after.violations.length,
+        skipped: after.skippedBackgrounds.length,
+      });
+      expect(
+        after.violations,
+        `${name}: ${JSON.stringify(after.violations.slice(0, 8))}`,
+      ).toHaveLength(0);
+      if (path === "/article") {
+        expect(after.skippedBackgrounds.length).toBeGreaterThan(0);
+      }
+    }
+
+    console.log("Contrast audit before/after:", results);
+  });
+
   test("applies classified colors without filtering the document", async () => {
     const page = await openFixture("/light", makeSettings(fixtureHost, "dark"));
     const style = page.locator("#uwac-filter-theme");
@@ -289,7 +395,7 @@ test.describe("Webpage Bulb extension", () => {
     await expect(page.locator("html")).toHaveCSS("filter", "none");
     await expect(page.locator("#probe")).toHaveCSS(
       "color",
-      "rgb(255, 255, 255)",
+      "rgb(232, 234, 240)",
     );
   });
 
@@ -734,8 +840,12 @@ test.describe("Webpage Bulb extension", () => {
     await page
       .getByRole("searchbox", { name: "Search saved sites" })
       .fill("guide");
-    await expect(page.getByText("guide.example")).toBeVisible();
-    await expect(page.getByText("store.example")).toHaveCount(0);
+    await expect(
+      page.locator(".site-row__hostname", { hasText: "guide.example" }),
+    ).toBeVisible();
+    await expect(
+      page.locator(".site-row__hostname", { hasText: "store.example" }),
+    ).toHaveCount(0);
     await page.getByRole("searchbox", { name: "Search saved sites" }).clear();
 
     await page.locator('input[type="file"]').setInputFiles({
@@ -752,7 +862,9 @@ test.describe("Webpage Bulb extension", () => {
       ),
     });
     await expect(page.getByText("Settings imported.")).toBeVisible();
-    await expect(page.getByText("imported.example")).toBeVisible();
+    await expect(
+      page.locator(".site-row__hostname", { hasText: "imported.example" }),
+    ).toBeVisible();
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export settings" }).click();
@@ -817,6 +929,7 @@ test.describe("Webpage Bulb extension", () => {
   });
 
   test("measures startup apply, large-DOM recalculation, and popup heap", async () => {
+    test.setTimeout(120000);
     const baselinePage = await openFixture("/large-dom");
     const withoutThemeMs = await baselinePage.evaluate(() => {
       const items = Array.from(
@@ -843,6 +956,20 @@ test.describe("Webpage Bulb extension", () => {
     await page.goto(`${fixtureServer.origin}/large-dom`);
     await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
     await expect.poll(() => timings.length).toBeGreaterThan(0);
+    await page.evaluate(() => performance.mark("webpage-bulb-deep-start"));
+    await waitForDeepAnalysis(await getActiveTabId());
+    const deepAnalysis = await page.evaluate(() => {
+      const start =
+        performance.getEntriesByName("webpage-bulb-deep-start")[0]?.startTime ??
+        performance.now();
+      return {
+        durationMs: performance.now() - start,
+        longTasks: performance
+          .getEntriesByType("longtask")
+          .filter((entry) => entry.startTime >= start)
+          .map((entry) => entry.duration),
+      };
+    });
 
     const withThemeMs = await page.evaluate(() => {
       const items = Array.from(
@@ -871,6 +998,8 @@ test.describe("Webpage Bulb extension", () => {
     console.log(
       JSON.stringify({
         documentStartApplyMs: timings[0],
+        deepAnalysis5000ElementsMs: deepAnalysis.durationMs,
+        deepAnalysisLongTasksOver50Ms: deepAnalysis.longTasks,
         styleRecalculation: {
           withThemeMs: withThemeMs.duration,
           withoutThemeMs: withoutThemeMs.duration,
@@ -880,6 +1009,8 @@ test.describe("Webpage Bulb extension", () => {
       }),
     );
     expect(Number.isFinite(timings[0])).toBe(true);
+    expect(deepAnalysis.durationMs).toBeGreaterThanOrEqual(0);
+    expect(deepAnalysis.longTasks).toEqual([]);
     expect(withThemeMs.checksum + withoutThemeMs.checksum).toBeGreaterThan(0);
     expect((popupHeapBytes ?? 0) > 0).toBe(true);
   });

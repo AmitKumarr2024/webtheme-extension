@@ -89,6 +89,26 @@ describe("FilterEngine", () => {
     engine.remove();
   });
 
+  it("automatically analyzes while enabled and disconnects its observer when disabled", async () => {
+    const engine = new FilterEngine(document, window);
+    engine.apply(config("dark"));
+    expect(engine.getAnalysisSnapshot().adaptive).toBe(true);
+
+    const lateParagraph = document.createElement("p");
+    lateParagraph.textContent = "Added after dark mode";
+    document.body.append(lateParagraph);
+    await vi.waitFor(() => {
+      expect(
+        engine.getAnalysisSnapshot().categoryCounts["primary-text"],
+      ).toBeGreaterThan(0);
+    });
+
+    engine.update(config("off"));
+    expect(engine.getAnalysisSnapshot().adaptive).toBe(false);
+    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    engine.remove();
+  });
+
   it("reports application failure if the theme stylesheet cannot be attached", () => {
     const engine = new FilterEngine(document, window);
     const append = vi
@@ -146,6 +166,37 @@ describe("FilterEngine", () => {
     expect(document.getElementById("uwac-filter-theme")?.textContent).toContain(
       "color-scheme: dark",
     );
+    engine.remove();
+  });
+
+  it("waits for the body before checking native darkness or applying dark styles", () => {
+    const body = document.body;
+    Object.defineProperty(document, "body", {
+      configurable: true,
+      value: null,
+    });
+    Object.defineProperty(document, "readyState", {
+      configurable: true,
+      value: "loading",
+    });
+
+    const engine = new FilterEngine(document, window);
+    engine.apply(config("dark"));
+    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+
+    Object.defineProperty(document, "body", {
+      configurable: true,
+      value: body,
+    });
+    document.documentElement.style.backgroundColor = "rgb(16, 17, 20)";
+    Object.defineProperty(document, "readyState", {
+      configurable: true,
+      value: "interactive",
+    });
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+
+    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    expect(engine.getApplicationStatus()).toBe("already-dark");
     engine.remove();
   });
 

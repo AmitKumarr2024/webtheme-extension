@@ -290,6 +290,27 @@
   "themeStatusAnalyzing": {
     "message": "Analyzing Website"
   },
+  "themeStatusReloadRequired": {
+    "message": "Reload this tab to turn it on"
+  },
+  "reloadTab": {
+    "message": "Reload"
+  },
+  "reloadFailed": {
+    "message": "Could not reload this tab. Try refreshing it in Chrome."
+  },
+  "siteStateOn": {
+    "message": "On"
+  },
+  "siteStateOff": {
+    "message": "Off"
+  },
+  "advanced": {
+    "message": "Advanced"
+  },
+  "advancedSelectSiteHint": {
+    "message": "Turn dark mode on for a site first to see its advanced settings."
+  },
   "themeStatusUnsupported": {
     "message": "Unsupported Website"
   },

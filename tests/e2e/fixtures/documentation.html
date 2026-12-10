@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Documentation contrast fixture</title>
+    <style>
+      :root {
+        --page: #fff;
+        --surface: #fff;
+        --ink: #24292f;
+        --muted: #57606a;
+        --code: #f6f8fa;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          15px/1.55 Arial,
+          sans-serif;
+      }
+      header,
+      aside {
+        padding: 16px;
+        background: #f6f8fa;
+        border-bottom: 1px solid #d0d7de;
+      }
+      main {
+        max-width: 900px;
+        margin: auto;
+        padding: 24px;
+      }
+      article {
+        padding: 18px;
+        background: var(--surface);
+        border: 1px solid #d0d7de;
+        border-radius: 8px;
+      }
+      code,
+      pre {
+        font-family: Consolas, monospace;
+      }
+      pre {
+        overflow: auto;
+        padding: 16px;
+        background: var(--code);
+        border: 1px solid #d8dee4;
+        border-radius: 7px;
+      }
+      .kw {
+        color: #8250df;
+      }
+      .str {
+        color: #0a3069;
+      }
+      .fn {
+        color: #0550ae;
+      }
+      a {
+        color: #0969da;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .callout {
+        padding: 12px;
+        background: #ddf4ff;
+        color: #0550ae;
+        border-left: 4px solid #54aeff;
+      }
+      .inline-light {
+        background: #fff;
+        color: #24292f;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Developer Guide</strong> <a href="#install">Install</a>
+    </header>
+    <aside>
+      <a href="#overview">Overview</a> · <a href="#examples">Examples</a>
+    </aside>
+    <main>
+      <article>
+        <h1 id="overview">Getting started</h1>
+        <p class="muted">Updated today · 6 minute read</p>
+        <p>
+          Follow these steps to configure the local development environment.
+        </p>
+        <h2 id="install">Install the package</h2>
+        <pre><code><span class="kw">const</span> app = <span class="fn">createApp</span>();
+app.<span class="fn">start</span>(<span class="str">"localhost"</span>);</code></pre>
+        <p class="callout">Keep credentials outside your source code.</p>
+        <p class="inline-light" style="background-color: #fff; color: #24292f">
+          Inline styled surface remains readable.
+        </p>
+        <h2 id="examples">Further reading</h2>
+        <p><a href="#overview">See the API reference</a></p>
+      </article>
+    </main>
+  </body>
+</html>

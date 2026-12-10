@@ -3,7 +3,7 @@ import { useState } from "react";
 import { usePlan } from "@shared/entitlement/usePlan";
 import type { Plan } from "@shared/entitlement";
 import { t } from "@shared/i18n";
-import { createDefaultSettings } from "@shared/storage";
+import { createDefaultSettings, resolveSettings } from "@shared/storage";
 import { Switch } from "@shared/ui/Switch";
 import { useSettings } from "@shared/ui/useSettings";
 import { requestSiteStyleAccess } from "@shared/site-permissions";
@@ -11,6 +11,7 @@ import { ImportExportPanel } from "./components/ImportExportPanel";
 import { PlanCard } from "./components/PlanCard";
 import { SavedSites } from "./components/SavedSites";
 import type { SettingsData } from "@shared/types";
+import { ProSiteControls } from "@shared/ui/ProSiteControls";
 
 export default function App() {
   if (__FREE_RELEASE__) {
@@ -28,6 +29,7 @@ function OptionsContent({ plan }: { plan: Plan }) {
   const { settings, status, writeFailed, saveSettings } = useSettings();
   const [confirmReset, setConfirmReset] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [advancedHostname, setAdvancedHostname] = useState("");
 
   async function commit(next: SettingsData): Promise<boolean> {
     const saved = await saveSettings(next);
@@ -71,6 +73,22 @@ function OptionsContent({ plan }: { plan: Plan }) {
       ...(enabled ? { mode: "dark" } : {}),
     };
     await commit({ ...settings, sites });
+  }
+
+  async function saveAdvancedSiteChanges(
+    hostname: string,
+    changes: Partial<SettingsData["sites"][string]>,
+  ): Promise<boolean> {
+    if (!settings) {
+      return false;
+    }
+    return commit({
+      ...settings,
+      sites: {
+        ...settings.sites,
+        [hostname]: { ...settings.sites[hostname], ...changes },
+      },
+    });
   }
 
   async function removeSite(hostname: string): Promise<void> {
@@ -129,6 +147,12 @@ function OptionsContent({ plan }: { plan: Plan }) {
   }
 
   const version = chrome.runtime.getManifest().version;
+  const advancedHostnames = Object.keys(settings.sites).sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const selectedAdvancedHostname = advancedHostnames.includes(advancedHostname)
+    ? advancedHostname
+    : advancedHostnames[0];
   return (
     <main className="options-page">
       <header className="options-header">
@@ -205,6 +229,47 @@ function OptionsContent({ plan }: { plan: Plan }) {
         plan={plan}
         sites={settings.sites}
       />
+
+      {!__FREE_RELEASE__ && (
+        <details className="options-advanced options-card ui-card">
+          <summary>{t("advanced")}</summary>
+          {selectedAdvancedHostname ? (
+            <>
+              <label className="options-advanced__site">
+                <span>{t("currentSite")}</span>
+                <select
+                  className="ui-field"
+                  onChange={(event) =>
+                    setAdvancedHostname(event.currentTarget.value)
+                  }
+                  value={selectedAdvancedHostname}
+                >
+                  {advancedHostnames.map((hostname) => (
+                    <option key={hostname} value={hostname}>
+                      {hostname}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <ProSiteControls
+                config={resolveSettings(
+                  settings,
+                  selectedAdvancedHostname,
+                  plan,
+                )}
+                hostname={selectedAdvancedHostname}
+                onSave={(changes) =>
+                  saveAdvancedSiteChanges(selectedAdvancedHostname, changes)
+                }
+                plan={plan}
+                site={settings.sites[selectedAdvancedHostname] ?? {}}
+              />
+            </>
+          ) : (
+            <p>{t("advancedSelectSiteHint")}</p>
+          )}
+        </details>
+      )}
 
       <ImportExportPanel onImport={importSettings} settings={settings} />
 

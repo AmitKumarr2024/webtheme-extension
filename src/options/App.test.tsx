@@ -46,8 +46,14 @@ describe("options page", () => {
     });
     await user.type(search, "wiki");
 
-    expect(screen.getByText("wikipedia.org")).not.toBeNull();
-    expect(screen.queryByText("github.com")).toBeNull();
+    expect(document.querySelector(".site-row__hostname")?.textContent).toBe(
+      "wikipedia.org",
+    );
+    expect(
+      Array.from(document.querySelectorAll(".site-row__hostname")).some(
+        (element) => element.textContent === "github.com",
+      ),
+    ).toBe(false);
   });
 
   it("requires in-page confirmation to clear sites and reset everything", async () => {

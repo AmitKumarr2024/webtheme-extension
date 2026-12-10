@@ -71,54 +71,63 @@ describe("popup", () => {
     ).toBeNull();
   });
 
-  it("connects page analysis controls to the active tab", async () => {
-    const user = userEvent.setup();
+  it("keeps analysis controls out of the popup", async () => {
     const { analysisPort } = installChromeMock({});
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "Page analysis" }),
+      await screen.findByRole("switch", { name: "Dark mode on this site" }),
     ).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Quick scan" }));
-    await user.click(screen.getByRole("button", { name: "Deep analysis" }));
-    await user.click(
-      screen.getByRole("checkbox", { name: "Adapt to page changes" }),
-    );
+    expect(screen.queryByText("Page analysis")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Quick scan" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Deep analysis" })).toBeNull();
+    expect(
+      screen.queryByRole("checkbox", { name: "Adapt to page changes" }),
+    ).toBeNull();
+    expect(analysisPort.postMessage).not.toHaveBeenCalled();
+  });
 
-    expect(analysisPort.postMessage).toHaveBeenCalledWith({
-      type: "analysis:state",
+  it("offers a reload for a supported tab without a content script", async () => {
+    const mock = installChromeMock({ url: "https://claude.ai/" });
+    mock.chrome.runtime.sendMessage.mockResolvedValue({
+      type: "theme-status:response",
+      tabId: 1,
+      status: "reload-required",
     });
-    expect(analysisPort.postMessage).toHaveBeenCalledWith({
-      type: "analysis:run",
-      mode: "quick",
-    });
-    expect(analysisPort.postMessage).toHaveBeenCalledWith({
-      type: "analysis:run",
-      mode: "deep",
-    });
-    expect(analysisPort.postMessage).toHaveBeenCalledWith({
-      type: "analysis:adaptive",
-      enabled: true,
-    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      await screen.findByText("Reload this tab to turn it on"),
+    ).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Reload" }));
+    expect(mock.chrome.tabs.reload).toHaveBeenCalledWith(1);
   });
 
   it("shows background-confirmed status and follows live updates for this tab", async () => {
-    const mock = installChromeMock({ themeStatus: "dark-active" });
+    const mock = installChromeMock({
+      settings: {
+        schemaVersion: 3,
+        global: { enabled: true, defaultMode: "off" },
+        sites: { "example.com": { enabled: true, mode: "dark" } },
+      },
+      themeStatus: "dark-active",
+    });
     render(<App />);
 
-    expect(await screen.findByText("Dark Mode Active")).not.toBeNull();
+    expect(await screen.findByText("On")).not.toBeNull();
     mock.notifyRuntimeMessage({
       type: THEME_STATUS_CHANGED,
       tabId: 99,
       status: "disabled",
     });
-    expect(screen.getByText("Dark Mode Active")).not.toBeNull();
+    expect(screen.getByText("On")).not.toBeNull();
 
     mock.notifyRuntimeMessage({
       type: THEME_STATUS_CHANGED,
       tabId: 1,
       status: "light-active",
     });
-    expect(await screen.findByText("Light Mode Active")).not.toBeNull();
+    expect(await screen.findByText("On")).not.toBeNull();
   });
 });

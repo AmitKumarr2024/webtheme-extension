@@ -6,20 +6,25 @@ import {
   type ElementDebugReport,
   type AnalysisMetrics,
   type AnalysisRunMode,
+  type ThemeMap,
 } from "./types";
 import {
+  adjustLightness,
   blend,
+  composite,
   contrastRatio,
+  ensureContrast,
+  getHslLightness,
   parseCssColor,
   toCssColor,
   type Color,
 } from "./color-utils";
 
 const QUICK_LIMIT = 180;
-const DEEP_LIMIT = 1800;
-const DEEP_BATCH_SIZE = 120;
+const DEEP_LIMIT = 5000;
+const DEEP_BATCH_SIZE = 40;
 const ADAPTIVE_BATCH_SIZE = 120;
-const MAX_TRACKED_ELEMENTS = 2200;
+const MAX_TRACKED_ELEMENTS = 5200;
 const MAX_QUEUED_ROOTS = 160;
 const MAX_OPEN_SHADOW_ROOTS = 64;
 const TEXT_TAGS = new Set([
@@ -126,7 +131,12 @@ interface RoleMarker {
 
 interface ScheduledTask {
   id: number;
-  kind: "frame" | "timer";
+  kind: "frame" | "idle" | "timer";
+}
+
+interface IdleDeadlineLike {
+  didTimeout: boolean;
+  timeRemaining(): number;
 }
 
 type Listener = (summary: PageAnalysisSummary) => void;
@@ -265,7 +275,7 @@ function classifyElement(
   inspectEffects: boolean,
 ): ElementAnalysis | undefined {
   const tag = element.tagName.toLowerCase();
-  if (SKIPPED_TAGS.has(tag) || element.getAttribute(PAGE_ROLE_ATTRIBUTE)) {
+  if (SKIPPED_TAGS.has(tag)) {
     return undefined;
   }
 
@@ -365,7 +375,9 @@ function classifyElement(
         isAccentColor(svgStroke) ||
         isAccentColor(style.color)));
   const backgroundUnavailable =
-    hasGradient || (hasBackgroundImage && !hasGradient) || pseudoPaint;
+    hasGradient ||
+    (hasBackgroundImage && !hasGradient) ||
+    (pseudoPaint && !hasBackground);
   let confidence = 0.32;
   let action: ElementAnalysis["action"] = "preserve";
 
@@ -400,6 +412,7 @@ function classifyElement(
     const isSecondary =
       tag === "header" ||
       tag === "nav" ||
+      tag === "footer" ||
       tag === "aside" ||
       role === "banner" ||
       role === "navigation" ||
@@ -420,10 +433,15 @@ function classifyElement(
       /\b(card|panel|surface|tile|dialog|popover|modal)\b/.test(semantic);
     const shapedSurface =
       style.borderRadius !== "0px" || hasShadow || (hasBorder && hasBackground);
+    const hasTextSurface =
+      hasBackground &&
+      (hasDirectText(element) || element.childElementCount > 0) &&
+      Boolean(parsedBackground && parsedBackground.alpha > 0);
     const isSurfaceCandidate =
       cardSemantic ||
       tag === "dialog" ||
       (tag === "article" && shapedSurface) ||
+      hasTextSurface ||
       (hasBackground && shapedSurface && surfaceContrast >= 1.08);
     if (
       !isRoot &&
@@ -656,6 +674,7 @@ function makeSession(
 export class PageAnalyzer {
   private readonly listeners = new Set<Listener>();
   private readonly markers = new Map<Element, RoleMarker>();
+  private readonly surfaceMarkerIds = new WeakMap<Element, number>();
   private readonly shadowRoots = new Set<ShadowRoot>();
   private readonly queueRoots = new Set<Element>();
   private readonly changedElements = new Set<Element>();
@@ -705,6 +724,7 @@ export class PageAnalyzer {
   private deepTask: ScheduledTask | undefined;
   private adaptiveTask: ScheduledTask | undefined;
   private pruneRequested = false;
+  private nextSurfaceMarkerId = 1;
 
   constructor(
     private readonly document: Document,
@@ -768,12 +788,12 @@ export class PageAnalyzer {
 
     try {
       this.deepStartedAt = this.view.performance.now();
-      this.deepRecords = new Map();
+      this.deepRecords = new Map(this.records);
       this.deepSession = makeSession(
         this.document,
         [this.document.body!],
         this.deepRecords,
-        false,
+        true,
         true,
       );
       this.inspectRootElements(this.deepSession);
@@ -834,6 +854,10 @@ export class PageAnalyzer {
     this.publish();
   }
 
+  cancelPendingDeepScan(): void {
+    this.cancelDeepRun();
+  }
+
   setRolesActive(active: boolean): void {
     if (this.rolesActive === active) {
       return;
@@ -848,6 +872,78 @@ export class PageAnalyzer {
 
   getOpenShadowRoots(): ShadowRoot[] {
     return [...this.shadowRoots].filter((root) => root.host.isConnected);
+  }
+
+  getSurfaceThemeCss(theme: ThemeMap): string {
+    if (theme.mode !== "dark") {
+      return "";
+    }
+    const groups = new Map<
+      string,
+      {
+        selectors: string[];
+        borderSelectors: string[];
+        background: string;
+        border?: string;
+      }
+    >();
+    const targetSurface = parseCssColor(theme.surface);
+    if (!targetSurface) {
+      return "";
+    }
+    for (const [element, analysis] of this.records) {
+      if (!analysis.categories.includes("surface")) {
+        continue;
+      }
+      const markerId = this.surfaceMarkerIds.get(element);
+      const original = parseCssColor(analysis.backgroundColor);
+      if (markerId === undefined || !original || original.alpha === 0) {
+        continue;
+      }
+      const source =
+        original.alpha < 1 ? composite(original, targetSurface) : original;
+      const targetLightness = Math.min(
+        getHslLightness(source),
+        getHslLightness(targetSurface),
+      );
+      const mappedBackground = toCssColor(
+        adjustLightness(source, targetLightness, 0.9),
+      );
+      const mappedSurface = parseCssColor(mappedBackground)!;
+      const originalBorder = parseCssColor(analysis.borderColor);
+      const mappedBorder =
+        analysis.hasBorder && originalBorder
+          ? toCssColor(ensureContrast(originalBorder, mappedSurface, 3.2))
+          : undefined;
+      const key = `${mappedBackground}|${mappedBorder ?? ""}`;
+      const group = groups.get(key) ?? {
+        selectors: [],
+        borderSelectors: [],
+        background: mappedBackground,
+        border: mappedBorder,
+      };
+      const selector = `[${PAGE_ROLE_ATTRIBUTE}~="surface-tone-${markerId}"]`;
+      group.selectors.push(selector);
+      if (mappedBorder) {
+        group.borderSelectors.push(
+          `${selector}[${PAGE_ROLE_ATTRIBUTE}~="border"]:not([${PAGE_ROLE_ATTRIBUTE}~="accent"])`,
+        );
+      }
+      groups.set(key, group);
+    }
+    return [...groups.values()]
+      .map(({ selectors, borderSelectors, background, border }) => {
+        const rules = [
+          `${selectors.join(",\n")} {\n  background-color: ${background} !important;\n}`,
+        ];
+        if (border && borderSelectors.length) {
+          rules.push(
+            `${borderSelectors.join(",\n")} {\n  border-color: ${border} !important;\n}`,
+          );
+        }
+        return rules.join("\n");
+      })
+      .join("\n\n");
   }
 
   dispose(): void {
@@ -932,8 +1028,12 @@ export class PageAnalyzer {
     }
   }
 
-  private processSession(session: ScanSession, limit: number): void {
-    while (session.inspected < limit) {
+  private processSession(
+    session: ScanSession,
+    limit: number,
+    shouldContinue: () => boolean = () => true,
+  ): void {
+    while (session.inspected < limit && shouldContinue()) {
       const element = this.nextElement(session);
       if (!element) {
         return;
@@ -1013,21 +1113,40 @@ export class PageAnalyzer {
     if (this.deepTask || !this.deepSession) {
       return;
     }
+    if (typeof this.view.requestIdleCallback === "function") {
+      this.deepTask = {
+        id: this.view.requestIdleCallback(
+          (deadline) => {
+            this.deepTask = undefined;
+            this.processDeepChunk(deadline);
+          },
+          { timeout: 1000 },
+        ),
+        kind: "idle",
+      };
+      return;
+    }
     this.deepTask = this.schedule(() => {
       this.deepTask = undefined;
       this.processDeepChunk();
     });
   }
 
-  private processDeepChunk(): void {
+  private processDeepChunk(deadline?: IdleDeadlineLike): void {
     const session = this.deepSession;
     if (!session) {
       return;
     }
     try {
+      const batchStart = session.inspected;
       this.processSession(
         session,
         Math.min(DEEP_LIMIT, session.inspected + DEEP_BATCH_SIZE),
+        () =>
+          !deadline ||
+          deadline.didTimeout ||
+          session.inspected === batchStart ||
+          deadline.timeRemaining() > 1,
       );
       const complete =
         session.walkerIndex >= session.walkers.length ||
@@ -1206,6 +1325,8 @@ export class PageAnalyzer {
     }
     if (task.kind === "frame") {
       this.view.cancelAnimationFrame(task.id);
+    } else if (task.kind === "idle") {
+      this.view.cancelIdleCallback(task.id);
     } else {
       this.view.clearTimeout(task.id);
     }
@@ -1237,7 +1358,7 @@ export class PageAnalyzer {
         this.restoreMarker(element);
         continue;
       }
-      const next = this.roleValue(this.records.get(element)!);
+      const next = this.roleValue(element, this.records.get(element)!);
       if (!next) {
         this.restoreMarker(element);
         continue;
@@ -1252,7 +1373,7 @@ export class PageAnalyzer {
       if (this.markers.has(element)) {
         continue;
       }
-      const roleValue = this.roleValue(analysis);
+      const roleValue = this.roleValue(element, analysis);
       if (
         !roleValue ||
         element.hasAttribute(PAGE_ROLE_ATTRIBUTE) ||
@@ -1265,17 +1386,29 @@ export class PageAnalyzer {
     }
   }
 
-  private roleValue(analysis: ElementAnalysis): string {
+  private roleValue(element: Element, analysis: ElementAnalysis): string {
     if (analysis.action !== "recolor") {
       return "";
     }
-    const categories = analysis.categories
+    const categories: string[] = analysis.categories
       .filter((category) => THEMEABLE_CATEGORIES.has(category))
-      .join(" ");
+      .map((category) => category);
+    if (
+      analysis.categories.includes("surface") &&
+      parseCssColor(analysis.backgroundColor)?.alpha
+    ) {
+      let markerId = this.surfaceMarkerIds.get(element);
+      if (markerId === undefined) {
+        markerId = this.nextSurfaceMarkerId;
+        this.nextSurfaceMarkerId += 1;
+        this.surfaceMarkerIds.set(element, markerId);
+      }
+      categories.push(`surface-tone-${markerId}`);
+    }
     const accentText = analysis.accentText
       ? `accent-text-${analysis.accentText}`
       : "";
-    return [categories, accentText].filter(Boolean).join(" ");
+    return [...categories, accentText].filter(Boolean).join(" ");
   }
 
   private clearRoleMarkers(): void {

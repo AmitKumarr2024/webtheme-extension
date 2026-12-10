@@ -151,6 +151,51 @@ function hslToRgb({ hue, saturation, lightness }: Hsl): Omit<Color, "alpha"> {
   };
 }
 
+function rgbToHsl(color: Color): Hsl {
+  const red = color.red / 255;
+  const green = color.green / 255;
+  const blue = color.blue / 255;
+  const maximum = Math.max(red, green, blue);
+  const minimum = Math.min(red, green, blue);
+  const delta = maximum - minimum;
+  let hue = 0;
+  const lightness = (maximum + minimum) / 2;
+  let saturation = 0;
+
+  if (delta > 0) {
+    saturation = delta / (1 - Math.abs(2 * lightness - 1));
+    if (maximum === red) {
+      hue = ((green - blue) / delta) % 6;
+    } else if (maximum === green) {
+      hue = (blue - red) / delta + 2;
+    } else {
+      hue = (red - green) / delta + 4;
+    }
+    hue *= 60;
+  }
+  return { hue: (hue + 360) % 360, saturation, lightness };
+}
+
+export function getHslLightness(color: Color): number {
+  return rgbToHsl(color).lightness;
+}
+
+export function adjustLightness(
+  color: Color,
+  lightness: number,
+  saturationScale = 1,
+): Color {
+  const hsl = rgbToHsl(color);
+  return {
+    ...hslToRgb({
+      ...hsl,
+      saturation: clamp(hsl.saturation * saturationScale, 0, 1),
+      lightness: clamp(lightness, 0, 1),
+    }),
+    alpha: color.alpha,
+  };
+}
+
 function parseHsl(value: string): Color | undefined {
   const body = value.match(/^hsla?\((.*)\)$/i)?.[1];
   if (!body) {
@@ -477,25 +522,34 @@ export function ensureContrast(
   background: Color,
   minimumRatio: number,
 ): Color {
-  if (contrastRatio(foreground, background) >= minimumRatio) {
+  const targetRatio = minimumRatio + 0.1;
+  if (contrastRatio(foreground, background) >= targetRatio) {
     return { ...foreground, alpha: 1 };
   }
-  const target: Color =
-    relativeLuminance(background) > 0.45
-      ? { red: 0, green: 0, blue: 0, alpha: 1 }
-      : { red: 255, green: 255, blue: 255, alpha: 1 };
+  const originalLightness = rgbToHsl(foreground).lightness;
+  const targetLightness = relativeLuminance(background) > 0.45 ? 0 : 1;
   let low = 0;
   let high = 1;
-  for (let attempt = 0; attempt < 16; attempt += 1) {
+  for (let attempt = 0; attempt < 18; attempt += 1) {
     const middle = (low + high) / 2;
+    const candidateLightness =
+      originalLightness + (targetLightness - originalLightness) * middle;
     if (
-      contrastRatio(mixColors(foreground, target, middle), background) >=
-      minimumRatio
+      contrastRatio(
+        adjustLightness(foreground, candidateLightness),
+        background,
+      ) >= targetRatio
     ) {
       high = middle;
     } else {
       low = middle;
     }
   }
-  return { ...mixColors(foreground, target, high), alpha: 1 };
+  return {
+    ...adjustLightness(
+      foreground,
+      originalLightness + (targetLightness - originalLightness) * high,
+    ),
+    alpha: 1,
+  };
 }

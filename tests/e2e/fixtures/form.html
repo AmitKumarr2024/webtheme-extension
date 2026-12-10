@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Form contrast fixture</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 22px;
+        background: #f8f9fa;
+        color: #20252b;
+        font:
+          15px/1.5 Arial,
+          sans-serif;
+      }
+      form {
+        display: grid;
+        max-width: 520px;
+        gap: 13px;
+        padding: 20px;
+        background: #fff;
+        border: 1px solid #d2d7dc;
+        border-radius: 10px;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        font-weight: 600;
+      }
+      input,
+      select,
+      textarea {
+        min-height: 38px;
+        padding: 8px;
+        border: 1px solid #747b82;
+        border-radius: 5px;
+        background: #fff;
+        color: #20252b;
+        font: inherit;
+      }
+      input::placeholder,
+      textarea::placeholder {
+        color: #656d75;
+        opacity: 1;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: 2px solid #1769d2;
+        outline-offset: 1px;
+      }
+      input:disabled {
+        background: #eceff1;
+        color: #555d65;
+      }
+      button {
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 1px solid #1769d2;
+        border-radius: 6px;
+        background: #1769d2;
+        color: white;
+      }
+      .hint {
+        color: #535c65;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Contact support</h1>
+      <form>
+        <label>Name <input placeholder="Your name" value="" /></label>
+        <label
+          >Email <input type="email" placeholder="name@example.com" value=""
+        /></label>
+        <label
+          >Topic
+          <select>
+            <option>Account access</option>
+            <option>Billing question</option>
+          </select>
+        </label>
+        <label
+          >Message <textarea placeholder="How can we help?"></textarea>
+        </label>
+        <label>Reference <input value="Locked field" disabled /></label>
+        <p class="hint">We usually respond within one business day.</p>
+        <button type="button">Send message</button>
+      </form>
+    </main>
+  </body>
+</html>

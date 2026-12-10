@@ -10,6 +10,7 @@ export const THEME_STATUS_STATES = [
   "disabled",
   "already-dark",
   "analyzing",
+  "reload-required",
   "unsupported",
   "error",
 ] as const;

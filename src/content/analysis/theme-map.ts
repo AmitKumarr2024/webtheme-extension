@@ -1,7 +1,9 @@
 import type { ThemeConfig } from "@shared/types";
 import {
+  adjustLightness,
   contrastRatio,
   ensureContrast,
+  getHslLightness,
   mixColors as mixLinear,
   parseCssColor,
   toCssColor,
@@ -19,10 +21,10 @@ const PRESETS = {
     secondaryBackground: "#181b22",
     surface: "#20232b",
     elevatedSurface: "#272b34",
-    primaryText: "#ffffff",
+    primaryText: "#e8eaf0",
     secondaryText: "#b8bbc5",
-    border: "#343842",
-    divider: "#2a2e36",
+    border: "#696f7b",
+    divider: "#3a3f48",
     link: "#a78bfa",
     accent: "#3478f6",
     inputBackground: "#22252d",
@@ -73,6 +75,31 @@ function contrastOnSurfaces(
     (adjusted, background) => ensureContrast(adjusted, background, minimum),
     color,
   );
+}
+
+function accessibleAccent(color: Color): { background: Color; text: Color } {
+  const white: Color = { red: 255, green: 255, blue: 255, alpha: 1 };
+  const black: Color = { red: 0, green: 0, blue: 0, alpha: 1 };
+  const originalLightness = getHslLightness(color);
+
+  for (let distance = 0; distance <= 1; distance += 0.005) {
+    for (const candidateLightness of [
+      originalLightness - distance,
+      originalLightness + distance,
+    ]) {
+      if (candidateLightness < 0 || candidateLightness > 1) {
+        continue;
+      }
+      const background = adjustLightness(color, candidateLightness, 0.92);
+      if (contrastRatio(white, background) >= 4.5) {
+        return { background, text: white };
+      }
+      if (contrastRatio(black, background) >= 4.5) {
+        return { background, text: black };
+      }
+    }
+  }
+  return { background: color, text: white };
 }
 
 function isNeutralColor(color: Color): boolean {
@@ -188,16 +215,12 @@ export function generateThemeMap(
     ),
   );
   const sampledAccent = parseCssColor(summary.sampledAccent);
-  const accent =
+  const baseAccent =
     sampledAccent && !isNeutralColor(sampledAccent)
       ? sampledAccent
       : parseCssColor(pick("accent"))!;
-  const accentText = toCssColor(
-    contrastRatio({ red: 255, green: 255, blue: 255, alpha: 1 }, accent) >=
-      contrastRatio({ red: 0, green: 0, blue: 0, alpha: 1 }, accent)
-      ? { red: 255, green: 255, blue: 255, alpha: 1 }
-      : { red: 0, green: 0, blue: 0, alpha: 1 },
-  );
+  const { background: accent, text: accentTextColor } =
+    accessibleAccent(baseAccent);
   const sampledLink = parseCssColor(summary.sampledLink);
   const link = contrastOnSurfaces(
     sampledLink && !isNeutralColor(sampledLink)
@@ -211,10 +234,14 @@ export function generateThemeMap(
     targetSurfaces,
     4.5,
   );
-  const border = tuneColor(
-    parseCssColor(pick("border"))!,
-    config.brightness,
-    config.contrast,
+  const border = contrastOnSurfaces(
+    tuneColor(
+      parseCssColor(pick("border"))!,
+      config.brightness,
+      config.contrast,
+    ),
+    targetSurfaces,
+    3.5,
   );
   const divider = tuneColor(
     parseCssColor(pick("divider"))!,
@@ -234,7 +261,7 @@ export function generateThemeMap(
     divider: toCssColor(divider),
     link: toCssColor(link),
     accent: toCssColor(accent),
-    accentText,
+    accentText: toCssColor(accentTextColor),
     inputBackground: toCssColor(palette.input),
     placeholderText: toCssColor(placeholderText),
   };
@@ -257,6 +284,7 @@ export function generateAdaptiveThemeCss(theme: ThemeMap): string {
   --wb-analysis-accent-text: ${theme.accentText} !important;
   --wb-analysis-input: ${theme.inputBackground} !important;
   --wb-analysis-placeholder: ${theme.placeholderText} !important;
+  --wb-analysis-shadow: rgb(0 0 0 / 34%) !important;
 }
 
 [${PAGE_ROLE_ATTRIBUTE}~="main-background"] {
@@ -295,17 +323,30 @@ export function generateAdaptiveThemeCss(theme: ThemeMap): string {
 }
 
 [${PAGE_ROLE_ATTRIBUTE}~="button"][${PAGE_ROLE_ATTRIBUTE}~="accent"][${PAGE_ROLE_ATTRIBUTE}~="accent-text-light"] {
-  color: #ffffff !important;
+  background-color: var(--wb-analysis-accent) !important;
+  border-color: var(--wb-analysis-accent) !important;
+  color: var(--wb-analysis-accent-text) !important;
 }
 
 [${PAGE_ROLE_ATTRIBUTE}~="button"][${PAGE_ROLE_ATTRIBUTE}~="accent"][${PAGE_ROLE_ATTRIBUTE}~="accent-text-dark"] {
-  color: #000000 !important;
+  background-color: var(--wb-analysis-accent) !important;
+  border-color: var(--wb-analysis-accent) !important;
+  color: var(--wb-analysis-accent-text) !important;
 }
 
 [${PAGE_ROLE_ATTRIBUTE}~="input"] {
   background-color: var(--wb-analysis-input) !important;
   border-color: var(--wb-analysis-border) !important;
   color: var(--wb-analysis-primary-text) !important;
+}
+
+[${PAGE_ROLE_ATTRIBUTE}~="input"]:focus,
+[${PAGE_ROLE_ATTRIBUTE}~="input"]:focus-visible {
+  outline-color: var(--wb-analysis-accent) !important;
+}
+
+[${PAGE_ROLE_ATTRIBUTE}~="input"]:disabled {
+  opacity: 1 !important;
 }
 
 [${PAGE_ROLE_ATTRIBUTE}~="input"]::placeholder {
@@ -324,6 +365,25 @@ export function generateAdaptiveThemeCss(theme: ThemeMap): string {
 
 [${PAGE_ROLE_ATTRIBUTE}~="icon"]:not([${PAGE_ROLE_ATTRIBUTE}~="accent"]) {
   color: var(--wb-analysis-primary-text) !important;
+}
+
+[${PAGE_ROLE_ATTRIBUTE}~="icon"]:not([${PAGE_ROLE_ATTRIBUTE}~="accent"])[fill]:not([fill="none"]),
+[${PAGE_ROLE_ATTRIBUTE}~="icon"]:not([${PAGE_ROLE_ATTRIBUTE}~="accent"]) [fill]:not([fill="none"]) {
+  fill: currentColor !important;
+}
+
+[${PAGE_ROLE_ATTRIBUTE}~="icon"]:not([${PAGE_ROLE_ATTRIBUTE}~="accent"])[stroke]:not([stroke="none"]),
+[${PAGE_ROLE_ATTRIBUTE}~="icon"]:not([${PAGE_ROLE_ATTRIBUTE}~="accent"]) [stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+[${PAGE_ROLE_ATTRIBUTE}~="surface"] {
+  box-shadow: 0 1px 4px var(--wb-analysis-shadow) !important;
+}
+
+::selection {
+  background-color: var(--wb-analysis-accent) !important;
+  color: var(--wb-analysis-accent-text) !important;
 }`;
 }
 

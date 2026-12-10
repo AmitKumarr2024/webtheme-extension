@@ -79,6 +79,7 @@ const BADGES: Record<ThemeStatusState, BadgeAppearance> = {
   disabled: { text: "OFF", color: "#6b7280" },
   "already-dark": { text: "ON", color: "#16803c" },
   analyzing: { text: "...", color: "#b7791f" },
+  "reload-required": { text: "R", color: "#b7791f" },
   unsupported: { text: "—", color: "#6b7280" },
   error: { text: "!", color: "#b42318" },
 };
@@ -171,7 +172,11 @@ export function installThemeStatusController(api: ThemeStatusApi): void {
       .catch((error: unknown) => {
         const entry = statuses.get(tabId);
         if (entry?.status === "analyzing") {
-          setStatus(tabId, entry.host ? "error" : "unsupported", entry.host);
+          setStatus(
+            tabId,
+            entry.host ? "reload-required" : "unsupported",
+            entry.host,
+          );
           console.warn(
             "Webpage Bulb could not query the active page status.",
             error,

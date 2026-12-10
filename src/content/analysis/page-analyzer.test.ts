@@ -187,9 +187,26 @@ describe("PageAnalyzer", () => {
     expect(report.runMode).toBe("deep");
     expect(report.progress).toBe(100);
     expect(report.inspected).toBeGreaterThan(120);
-    expect(report.inspected).toBeLessThanOrEqual(1800);
+    expect(report.inspected).toBeLessThanOrEqual(5000);
     expect(report.confidence).toBeGreaterThan(0);
     expect(report.durationMs).toBeGreaterThanOrEqual(0);
+    analyzer.dispose();
+  });
+
+  it("keeps fast-pass role markers when the idle deep scan completes", async () => {
+    const analyzer = new PageAnalyzer(document, window);
+    analyzer.runQuick();
+    analyzer.setRolesActive(true);
+    const heading = document.querySelector("h1");
+    expect(heading?.hasAttribute(PAGE_ROLE_ATTRIBUTE)).toBe(true);
+
+    analyzer.runDeep();
+    await vi.waitFor(() => {
+      expect(analyzer.getSnapshot().status).toBe("ready");
+      expect(analyzer.getSnapshot().runMode).toBe("deep");
+    });
+
+    expect(heading?.hasAttribute(PAGE_ROLE_ATTRIBUTE)).toBe(true);
     analyzer.dispose();
   });
 });

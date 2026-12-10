@@ -90,22 +90,23 @@ Color samples are parsed locally (hex, RGB(A), HSL(A), Lab/LCH, OKLab/OKLCH,
 and supported `color(srgb)`, `color(srgb-linear)`, and `color(display-p3)` forms). Transparent
 surfaces are composited against ancestor backgrounds and text contrast is
 measured with WCAG relative luminance. The adaptive map uses separate page,
-secondary, card, elevated, and input surfaces; accent controls keep their
-original fill while their labels receive a high-contrast color. Gradients,
+secondary, card, elevated, and input surfaces; accent controls retain their
+hue while fill and labels are adjusted for contrast. Gradients,
 background images, brand artwork, and uncertain elements are left unchanged.
-Deep Analysis adds bounded pseudo-element, shadow, outline, and color custom
-property inspection. The popup’s optional diagnostics show sampled element
-roles, confidence, effective colors, and whether the engine recolored or
-preserved them; no page text is included.
+The theme renderer preserves accent hues while adjusting their lightness for
+readable labels. Hard-coded SVG icon fills are adapted without recoloring
+detected logos. Deep Analysis also inspects pseudo-elements, shadows, outlines,
+and color custom properties; no page text is included in diagnostics.
 
-Quick Scan is bounded to 180 elements. Deep Analysis is optional and capped at
-1,800 elements, processed in batches. Adaptive Analysis is opt-in; it observes
-selected DOM changes and analyzes new or changed elements instead of rescanning
-the whole page. Open Shadow DOM is sampled with a limit; closed Shadow DOM is
-inaccessible. The content script runs only in the top frame (`all_frames:
-false`), so iframes are not themed. Images, logos, videos, and canvas content
-are protected from recoloring; canvas and closed-shadow contents cannot be
-reliably analyzed. Complex page styling may still require manual adjustment.
+When dark mode is enabled, a fast initial pass applies immediately, then a
+deeper scan of up to 5,000 elements runs in idle-time batches. A throttled
+observer adapts to page changes only while dark mode is on and disconnects
+when it is turned off. Open Shadow DOM is sampled with a limit; closed Shadow
+DOM is inaccessible. The content script runs only in the top frame
+(`all_frames: false`), so iframes are not themed. Images, logos, videos, and
+canvas content are protected from recoloring; canvas and closed-shadow
+contents cannot be reliably analyzed. Complex page styling may still require
+manual adjustment.
 
 The toolbar badge is maintained independently for each tab by the MV3 service
 worker. It shows **ON** only after the content engine confirms its theme
@@ -154,7 +155,7 @@ action, popup, and options page. Run `npm run icons:generate` to recreate the
 included in extension output.
 
 The initial scan starts when the document body is available. Deep scans yield
-between batches, and adaptive work is limited to observed changes. Until
+during idle time, and adaptive work is limited to observed changes. Until
 analysis is ready or when confidence is low, the engine uses conservative
 semantic rules; unusual layouts, closed Shadow DOM, and embedded frames may not
 be fully themed.

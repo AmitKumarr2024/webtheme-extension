@@ -120,7 +120,8 @@ body {
   font-weight: 700;
 }
 
-.popup-state-pill--dark {
+.popup-state-pill--on,
+.popup-state-pill--already-dark {
   border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
   background: var(--accent-soft);
   color: var(--accent-strong);
@@ -130,6 +131,18 @@ body {
   margin: 9px 0 0 46px;
   color: var(--text-muted);
   font-size: 11px;
+}
+
+.popup-reload {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0 46px;
+}
+
+.popup-reload .popup-error {
+  margin: 0;
+  font-size: 10px;
 }
 
 .popup-application-status {

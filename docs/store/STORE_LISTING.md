@@ -25,6 +25,10 @@ website’s own theme or apply a whole-page inversion filter. Some pages,
 embedded content, canvases, or complex layouts may not display as expected.
 Browser-protected pages and PDF viewer pages are not supported.
 
+Analysis starts automatically when dark mode is enabled: a quick pass applies
+first, followed by deeper work during browser idle time. Page changes are
+handled only while the site toggle is on.
+
 Settings stay in Chrome's local extension storage. The extension does not
 collect analytics, make network requests, or send browsing or settings data to a
 server. This free release has no license-key field, upgrade controls, payment

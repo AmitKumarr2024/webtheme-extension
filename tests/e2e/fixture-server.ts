@@ -11,6 +11,10 @@ const fixtureFiles: Record<string, string> = {
   "/media": "media.html",
   "/dynamic": "dynamic.html",
   "/csp": "csp.html",
+  "/article": "article.html",
+  "/docs": "documentation.html",
+  "/dashboard": "dashboard.html",
+  "/form": "form.html",
 };
 
 export interface FixtureServer {

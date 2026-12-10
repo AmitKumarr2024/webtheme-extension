@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Article contrast fixture</title>
+    <style>
+      :root {
+        --paper: #fff;
+        --ink: #20242a;
+        --brand: #1769d2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.6 Arial,
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 12px 24px;
+        background: rgb(255 255 255 / 92%);
+        border-bottom: 1px solid #c8cdd3;
+      }
+      nav,
+      footer {
+        display: flex;
+        gap: 16px;
+        padding: 12px 24px;
+      }
+      main {
+        max-width: 760px;
+        margin: auto;
+        padding: 24px;
+      }
+      article {
+        padding: 20px;
+        background: #fff;
+        border: 1px solid #d5d9de;
+        border-radius: 12px;
+        box-shadow: 0 2px 6px #0002;
+      }
+      a {
+        color: #0645ad;
+      }
+      a:visited {
+        color: #551a8b;
+      }
+      a:hover {
+        color: #003b8e;
+      }
+      button {
+        margin: 4px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font: inherit;
+      }
+      .primary {
+        border: 1px solid #1769d2;
+        background: #1769d2;
+        color: white;
+      }
+      .secondary {
+        border: 1px solid #b8bec6;
+        background: #f0f2f4;
+        color: #222;
+      }
+      .outline {
+        border: 2px solid #1769d2;
+        background: white;
+        color: #0645ad;
+      }
+      .danger {
+        border: 1px solid #b42318;
+        background: #b42318;
+        color: white;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 10px;
+        background: #e8f1ff;
+        color: #123f7a;
+      }
+      .alert {
+        padding: 10px;
+        border: 1px solid #e2c76b;
+        border-radius: 8px;
+        background: #fff4cc;
+        color: #5a4300;
+      }
+      .gradient-copy {
+        padding: 20px;
+        color: #111;
+        background: linear-gradient(110deg, #fff, #b9d8ff);
+      }
+      .image-copy {
+        padding: 18px;
+        color: #111;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23ddd'/%3E%3C/svg%3E");
+      }
+      svg {
+        width: 22px;
+        height: 22px;
+        vertical-align: middle;
+      }
+      footer {
+        background: #f1f3f5;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Field Notes</strong>
+      <nav aria-label="Main navigation">
+        <a href="#story">Stories</a><a href="#about">About</a>
+      </nav>
+    </header>
+    <main>
+      <article id="story">
+        <h1>A clear, readable article</h1>
+        <p>
+          Thoughtful writing should remain comfortable to read on every screen.
+        </p>
+        <p>
+          <a href="#more">Continue reading</a>
+          <span class="badge">Editor's pick</span>
+        </p>
+        <div>
+          <button class="primary">Subscribe</button
+          ><button class="secondary">Save for later</button>
+          <button class="outline">Share</button
+          ><button class="danger">Remove</button>
+        </div>
+        <p class="alert">Your reading progress is saved on this device.</p>
+        <div class="gradient-copy">Text over a gradient background</div>
+        <div class="image-copy">Text over a background image</div>
+        <p aria-label="CurrentColor icon">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M4 12h16M12 4l8 8-8 8" />
+          </svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path fill="#111" d="M3 3h18v18H3z" />
+          </svg>
+          Inline icons
+        </p>
+      </article>
+    </main>
+    <footer id="about">
+      <a href="#story">Privacy</a><a href="#story">Contact</a>
+    </footer>
+  </body>
+</html>

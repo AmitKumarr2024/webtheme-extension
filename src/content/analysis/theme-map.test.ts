@@ -79,9 +79,8 @@ describe("adaptive theme map", () => {
   });
 
   it("preserves media and branding by emitting category-only rules without filters", () => {
-    const css = generateAdaptiveThemeCss(
-      generateThemeMap(summary, config("dark"), false),
-    );
+    const theme = generateThemeMap(summary, config("dark"), false);
+    const css = generateAdaptiveThemeCss(theme);
 
     expect(css).toContain(`[${PAGE_ROLE_ATTRIBUTE}~="main-background"]`);
     expect(css).toContain(`[${PAGE_ROLE_ATTRIBUTE}~="input"]`);
@@ -89,11 +88,17 @@ describe("adaptive theme map", () => {
     expect(css).not.toContain("filter:");
     expect(css).not.toContain(`[${PAGE_ROLE_ATTRIBUTE}~="logo"]`);
     expect(css).not.toContain(`[${PAGE_ROLE_ATTRIBUTE}~="image"]`);
-    expect(css).not.toMatch(
+    expect(css).toMatch(
       new RegExp(
         `\\[${PAGE_ROLE_ATTRIBUTE}~="button"\\]\\[${PAGE_ROLE_ATTRIBUTE}~="accent"\\][^\\{]*\\{[^}]*background-color`,
       ),
     );
+    expect(
+      contrastRatio(
+        parseCssColor(theme.accentText)!,
+        parseCssColor(theme.accent)!,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("respects brightness, contrast, warmth, and Pro custom colors", () => {
@@ -134,5 +139,7 @@ describe("adaptive theme map", () => {
       expect(contrastRatio(secondary, surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(link, surface)).toBeGreaterThanOrEqual(4.5);
     }
+    expect(theme.background).not.toBe("#000000");
+    expect(theme.primaryText).not.toBe("#ffffff");
   });
 });

@@ -30,6 +30,14 @@ const testMessages: Record<string, string> = {
   analysisThemeText: "Theme text",
   analysisProgress: "Page analysis progress",
   darkModeOnThisSite: "Dark mode on this site",
+  siteStateOn: "On",
+  siteStateOff: "Off",
+  themeStatusReloadRequired: "Reload this tab to turn it on",
+  reloadTab: "Reload",
+  reloadFailed: "Could not reload this tab. Try refreshing it in Chrome.",
+  advanced: "Advanced",
+  advancedSelectSiteHint:
+    "Turn dark mode on for a site first to see its advanced settings.",
   darkModeForSite: "Dark mode on $1",
   fineTune: "Fine-tune",
   alreadyDarkMessage: "This site is already dark",
@@ -262,6 +270,7 @@ export function installChromeMock({
     tabs: {
       query: vi.fn(async () => [{ id: 1, url, favIconUrl: faviconUrl }]),
       create: vi.fn(async () => ({ id: 2 })),
+      reload: vi.fn(async () => undefined),
       connect: vi.fn(() => analysisPort),
     },
     commands: {

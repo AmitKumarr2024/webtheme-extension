@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustLightness,
   composite,
   contrastRatio,
   ensureContrast,
+  getHslLightness,
   parseCssColor,
   toCssColor,
 } from "./color-utils";
@@ -33,6 +35,18 @@ describe("CSS color conversion and contrast", () => {
       parseCssColor("rgb(255, 255, 255)")!,
     );
     expect(toCssColor(result)).toBe("rgb(128, 128, 128)");
+  });
+
+  it("calculates known WCAG contrast and maps lightness without shifting hue", () => {
+    expect(
+      contrastRatio(parseCssColor("#000")!, parseCssColor("#fff")!),
+    ).toBeCloseTo(21);
+
+    const source = parseCssColor("hsl(250 55% 40%)")!;
+    const mapped = adjustLightness(source, 0.7);
+    expect(getHslLightness(mapped)).toBeCloseTo(0.7);
+    expect(mapped.blue).toBeGreaterThan(mapped.green);
+    expect(mapped.red).toBeGreaterThan(0);
   });
 
   it("meets a requested WCAG contrast ratio while preserving the foreground hue", () => {

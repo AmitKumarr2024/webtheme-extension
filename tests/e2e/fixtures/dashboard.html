@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dashboard contrast fixture</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f3f5f7;
+        color: #20252b;
+        font:
+          15px/1.5 Arial,
+          sans-serif;
+      }
+      header {
+        padding: 18px;
+        background: #fff;
+        border-bottom: 1px solid #d0d5da;
+      }
+      main {
+        padding: 20px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .card {
+        position: relative;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #d8dde2;
+        border-radius: 9px;
+        box-shadow: 0 1px 4px #0002;
+      }
+      .card::before {
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgb(0 0 0 / 1%);
+        border-radius: inherit;
+        content: ".";
+        font-size: 0;
+        pointer-events: none;
+      }
+      .metric {
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .muted {
+        color: #58616a;
+      }
+      table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+        background: #fff;
+      }
+      th,
+      td {
+        padding: 10px;
+        border: 1px solid #d5d9de;
+        text-align: left;
+      }
+      tbody tr:nth-child(even) {
+        background: #edf1f4;
+      }
+      .badge {
+        padding: 3px 7px;
+        border-radius: 8px;
+        background: #e4f5ea;
+        color: #175c2d;
+      }
+      .warning {
+        padding: 9px;
+        background: #fff0d6;
+        color: #6a4100;
+        border: 1px solid #e6c27a;
+      }
+      button {
+        padding: 8px 12px;
+        background: #1769d2;
+        color: white;
+        border: 1px solid #1769d2;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <header><strong>Operations overview</strong></header>
+    <main>
+      <section class="cards">
+        <article class="card">
+          <h2>Active users</h2>
+          <p class="metric">1,284</p>
+          <p class="muted">Across all regions</p>
+        </article>
+        <article class="card">
+          <h2>Conversion</h2>
+          <p class="metric">8.6%</p>
+          <p class="muted">Up 1.2% this week</p>
+        </article>
+        <article class="card">
+          <h2>Service health</h2>
+          <p><span class="badge">All systems normal</span></p>
+        </article>
+      </section>
+      <p class="warning">One scheduled report needs attention.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Status</th>
+            <th>Requests</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Search</td>
+            <td>Healthy</td>
+            <td>9,340</td>
+          </tr>
+          <tr>
+            <td>Accounts</td>
+            <td>Healthy</td>
+            <td>4,281</td>
+          </tr>
+          <tr>
+            <td>Billing</td>
+            <td>Review</td>
+            <td>1,028</td>
+          </tr>
+          <tr>
+            <td>Reports</td>
+            <td>Healthy</td>
+            <td>6,610</td>
+          </tr>
+        </tbody>
+      </table>
+      <button>Export report</button>
+    </main>
+  </body>
+</html>
