@@ -5,6 +5,7 @@ import { t } from "@shared/i18n";
 import { canUse, THEME_PRESETS, validateCustomCss } from "@shared/entitlement";
 import { requestSiteStyleAccess } from "@shared/site-permissions";
 import { RangeControl } from "./RangeControl";
+import { ModeSelector } from "./ModeSelector";
 import type { ThemeConfig, SiteSettings } from "@shared/types";
 import type { Plan } from "@shared/entitlement";
 
@@ -121,6 +122,23 @@ export function ProSiteControls({
       </div>
 
       <fieldset className="pro-controls" disabled={!controlsEnabled}>
+        <div className="pro-field">
+          <span>{t("themeMode")}</span>
+          {config.mode === "auto" ? (
+            <p className="pro-note">
+              {t("followSystemThemeControlledGlobally")}
+            </p>
+          ) : (
+            <ModeSelector
+              disabled={!controlsEnabled}
+              includeAuto={false}
+              label={t("themeMode")}
+              onChange={(mode) => void saveSiteChanges({ enabled: true, mode })}
+              proEnabled={proEnabled}
+              value={config.mode}
+            />
+          )}
+        </div>
         <label className="pro-field">
           <span>{t("themePreset")}</span>
           <select

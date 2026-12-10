@@ -13,9 +13,16 @@ describe("settings", () => {
     vi.unstubAllGlobals();
   });
 
+  it("defaults to leaving every site unchanged until it is enabled", () => {
+    const settings = createDefaultSettings();
+
+    expect(settings.global.defaultMode).toBe("off");
+    expect(resolveSettings(settings, "example.com").mode).toBe("off");
+  });
+
   it("resolves site overrides before global defaults", () => {
     const settings: SettingsData = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       global: { enabled: true, defaultMode: "light" },
       sites: {
         "example.com": { mode: "dark", brightness: 110 },
@@ -44,7 +51,7 @@ describe("settings", () => {
 
   it("treats the global disable switch as a master off state", () => {
     const settings: SettingsData = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       global: { enabled: false, defaultMode: "light" },
       sites: { "example.com": { enabled: true, mode: "dark" } },
     };
@@ -54,7 +61,7 @@ describe("settings", () => {
 
   it("sanitizes corrupt values and clamps stored percentages", () => {
     const settings = sanitizeSettings({
-      schemaVersion: 2,
+      schemaVersion: 3,
       global: { enabled: "yes", defaultMode: "sepia" },
       sites: {
         "EXAMPLE.COM": {
@@ -94,16 +101,47 @@ describe("settings", () => {
         sites: { "example.com": { mode: "light", brightness: 110 } },
       }),
     ).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       global: { enabled: false, defaultMode: "dark" },
       sites: { "example.com": { mode: "light", brightness: 110 } },
     });
   });
 
+  it("migrates the old implicit Auto default to Off and persists site choices", async () => {
+    const legacy = {
+      schemaVersion: 2,
+      global: { enabled: true, defaultMode: "auto" },
+      sites: {
+        "example.com": { enabled: true, mode: "dark" },
+        "adjusted.example": { brightness: 110 },
+      },
+    };
+    const set = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("chrome", {
+      storage: {
+        local: {
+          get: vi.fn().mockResolvedValue({ settings: legacy }),
+          set,
+        },
+      },
+    });
+
+    const expected = {
+      schemaVersion: 3,
+      global: { enabled: true, defaultMode: "off" },
+      sites: {
+        "example.com": { enabled: true, mode: "dark" },
+        "adjusted.example": { mode: "auto", brightness: 110 },
+      },
+    };
+    await expect(readSettings()).resolves.toEqual(expected);
+    expect(set).toHaveBeenCalledWith({ settings: expected });
+  });
+
   it("reads sanitized settings through the typed storage wrapper", async () => {
     const get = vi.fn().mockResolvedValue({
       settings: {
-        schemaVersion: 2,
+        schemaVersion: 3,
         global: { enabled: true, defaultMode: "dark" },
         sites: {},
       },

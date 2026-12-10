@@ -12,6 +12,44 @@ afterEach(() => {
 });
 
 describe("popup", () => {
+  it("offers one per-site dark toggle and saves its on/off state", async () => {
+    const user = userEvent.setup();
+    const mock = installChromeMock({});
+    render(<App />);
+
+    const toggle = await screen.findByRole("switch", {
+      name: "Dark mode on this site",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(
+      screen.queryByRole("radiogroup", { name: "Appearance mode" }),
+    ).toBeNull();
+    expect(document.querySelector("details")?.open).toBe(false);
+
+    await user.click(toggle);
+    expect(mock.getSettings().sites["example.com"]).toMatchObject({
+      enabled: true,
+      mode: "dark",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+
+    await user.click(toggle);
+    expect(mock.getSettings().sites["example.com"]?.enabled).toBe(false);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("keeps the toggle off and explains when a site is already dark", async () => {
+    installChromeMock({ themeStatus: "already-dark" });
+    render(<App />);
+
+    const toggle = await screen.findByRole("switch", {
+      name: "Dark mode on this site",
+    });
+    expect(await screen.findByText("This site is already dark")).not.toBeNull();
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect((toggle as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it.each([
     "chrome://settings/",
     "https://chromewebstore.google.com/detail/example",

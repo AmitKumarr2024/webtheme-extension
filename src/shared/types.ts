@@ -19,7 +19,7 @@ export interface SiteSettings {
 }
 
 export interface SettingsData {
-  schemaVersion: 2;
+  schemaVersion: 3;
   global: GlobalSettings;
   sites: Record<string, SiteSettings>;
 }

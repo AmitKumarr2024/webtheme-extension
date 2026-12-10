@@ -29,6 +29,16 @@ const testMessages: Record<string, string> = {
   analysisThemeBackground: "Theme background",
   analysisThemeText: "Theme text",
   analysisProgress: "Page analysis progress",
+  darkModeOnThisSite: "Dark mode on this site",
+  darkModeForSite: "Dark mode on $1",
+  fineTune: "Fine-tune",
+  alreadyDarkMessage: "This site is already dark",
+  followSystemTheme: "Follow system theme",
+  followSystemThemeDescription:
+    "Use your device’s color preference as the global default.",
+  themeMode: "Theme mode",
+  followSystemThemeControlledGlobally:
+    "Follow System Theme is controlled globally in All settings.",
   allowSiteStyleAccess: "Allow CSS on $1",
   browseFile: "Choose a settings file",
   backgroundColor: "Background color",
@@ -42,8 +52,28 @@ const testMessages: Record<string, string> = {
   extensionName: "Webpage Bulb",
   globalDefaultMode: "Default appearance",
   globalEnable: "Enable appearance customization",
-  globalEnableDescription:
-    "Apply your global default across sites unless a site is disabled.",
+  globalEnableDescription: "Master switch for all site appearance changes.",
+  globalDisabledNotice:
+    "Appearance changes are paused globally. Turn them on in All settings.",
+  modeLabel: "Appearance mode",
+  brightness: "Brightness",
+  contrast: "Contrast",
+  brightnessDescription: "Adjust brightness from 60 to 120 percent.",
+  contrastDescription: "Adjust contrast from 80 to 130 percent.",
+  valuePercent: "$1%",
+  resetAdjustments: "Reset adjustments",
+  themeControls: "Site appearance controls",
+  currentSite: "Current site",
+  siteState: "Current site appearance: $1",
+  shortcutTitle: "Quick toggle",
+  shortcutNotSet: "Shortcut not assigned",
+  shortcutAddressNote:
+    "Chrome may block opening this page here; copy its address to open it manually.",
+  openShortcutSettings: "Open shortcut settings",
+  copyShortcutAddress: "Copy settings address",
+  optionsLink: "All settings",
+  privacyStatement:
+    "Your settings stay on this device. Nothing is sent anywhere.",
   importDescription:
     "Import a settings JSON file. Values are validated and sanitized before saving.",
   importExport: "Backup and restore",

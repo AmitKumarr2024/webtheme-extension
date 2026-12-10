@@ -31,7 +31,7 @@ function contrastRatio(foreground: string, background: string): number {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-test("mini-popup mode buttons receive clicks across their hit areas", async ({
+test("mini-popup core switch receives clicks across its hit areas", async ({
   page,
 }) => {
   await page.goto("/");
@@ -70,73 +70,70 @@ test("mini-popup mode buttons receive clicks across their hit areas", async ({
     });
   });
   console.log("mini-popup elementFromPoint:", JSON.stringify(hitTargets));
-  for (const button of hitTargets) {
-    expect(
-      button.points.every((point) => point.hitButton === button.label),
-      `elementFromPoint should hit the ${button.label} button: ${JSON.stringify(button.points)}`,
-    ).toBe(true);
-  }
-
-  const popupButtons = page.locator(".mini-popup__modes button");
-  for (let index = 0; index < (await popupButtons.count()); index += 1) {
-    const popupButton = popupButtons.nth(index);
-    const label = (await popupButton.innerText()).trim();
-    const opposite = label === "Light" ? "Dark" : "Light";
-    const toolbarLabel = `Preview ${opposite.toLowerCase()} mode`;
-    const toolbar = page.locator(".preview-toolbar");
-
-    for (const pointName of ["center", "top-edge", "top-left-corner"]) {
-      await toolbar
-        .getByRole("button", { name: toolbarLabel, exact: true })
-        .click();
-      const box = await popupButton.boundingBox();
-      expect(box).not.toBeNull();
-      const point = {
-        center: { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
-        "top-edge": { x: box!.x + box!.width / 2, y: box!.y + 1 },
-        "top-left-corner": { x: box!.x + 8, y: box!.y + 8 },
-      }[pointName]!;
-      await page.mouse.click(point.x, point.y);
-      await expect(
-        page.getByRole("group", {
-          name: `Sample website in ${label.toLowerCase()} mode`,
-        }),
-      ).toBeVisible();
-    }
-  }
+  expect(hitTargets).toHaveLength(1);
+  expect(
+    hitTargets[0]!.points.every(
+      (point) => point.hitButton === hitTargets[0]!.label,
+    ),
+  ).toBe(true);
 });
 
-test("hero preview changes between light and dark", async ({ page }) => {
+test("hero preview follows the per-site dark-mode switch", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
 
   const preview = page.getByRole("group", {
     name: "Sample website in light mode",
   });
   await expect(preview).toBeVisible();
-  const initialBounds = await preview.boundingBox();
-  const transitionDurations = await preview.evaluate((element) =>
-    getComputedStyle(element)
-      .transitionDuration.split(",")
-      .map(
-        (duration) =>
-          parseFloat(duration) * (duration.trim().endsWith("ms") ? 1 : 1000),
-      ),
-  );
-  expect(transitionDurations).toEqual([200, 200, 200]);
-  await page
-    .getByRole("button", { name: "Switch preview to dark mode" })
-    .click();
+  await page.getByRole("button", { name: "Dark mode on this site" }).click();
   const darkPreview = page.getByRole("group", {
     name: "Sample website in dark mode",
   });
   await expect(darkPreview).toBeVisible();
-  expect(await darkPreview.boundingBox()).toEqual(initialBounds);
   await expect(page.getByText("Previewing dark mode")).toBeVisible();
+  await page.getByRole("button", { name: "Dark mode on this site" }).click();
+  await expect(preview).toBeVisible();
+});
+
+test("marketing distinguishes the free toggle from planned Pro themes", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  await expect(
+    page.getByRole("heading", { name: "Dark Mode, Per Site" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Themes & Colors" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Reading Mode" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Custom CSS & More" }),
+  ).toBeVisible();
+  await expect(page.locator("#features")).not.toContainText("Force Light Mode");
+  await expect(page.locator("#features")).toContainText("planned Pro features");
+
+  await page.goto("/#pricing");
+  await expect(page.locator(".price-card").first()).toContainText(
+    "Dark mode on/off per site",
+  );
+  await expect(page.locator(".price-card__availability")).toHaveText([
+    "Coming soon",
+    "Coming soon",
+  ]);
+  await expect(
+    page.getByRole("link", { name: /buy|upgrade|checkout/i }),
+  ).toHaveCount(0);
 });
 
 test("hero brightness control changes the mock page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
 
+  await page.locator(".mini-popup__fine-tune summary").click();
   const sampleSite = page.locator(".sample-site");
   const initialFilter = await sampleSite.evaluate(
     (element) => getComputedStyle(element).filter,

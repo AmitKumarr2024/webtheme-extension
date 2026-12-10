@@ -19,7 +19,7 @@ const MODES: readonly AppearanceMode[] = [
 ];
 const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   enabled: true,
-  defaultMode: "auto",
+  defaultMode: "off",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -147,11 +147,28 @@ function sanitizeSites(value: unknown): Record<string, SiteSettings> {
   return sites;
 }
 
-function sanitizeVersionTwo(value: Record<string, unknown>): SettingsData {
+function sanitizeVersionTwo(
+  value: Record<string, unknown>,
+  migrateAutoDefault: boolean,
+): SettingsData {
+  const global = sanitizeGlobal(value.global);
+  const preserveAutoSiteOverrides =
+    migrateAutoDefault && global.defaultMode === "auto";
+  if (preserveAutoSiteOverrides) {
+    global.defaultMode = "off";
+  }
+  const sites = sanitizeSites(value.sites);
+  if (preserveAutoSiteOverrides) {
+    for (const site of Object.values(sites)) {
+      if (site.enabled !== false && site.mode === undefined) {
+        site.mode = "auto";
+      }
+    }
+  }
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
-    global: sanitizeGlobal(value.global),
-    sites: sanitizeSites(value.sites),
+    global,
+    sites,
   };
 }
 
@@ -170,13 +187,11 @@ export function migrateSettings(value: unknown): SettingsData {
 
   switch (value.schemaVersion) {
     case 1:
-      return {
-        schemaVersion: CURRENT_SCHEMA_VERSION,
-        global: sanitizeGlobal(value.global),
-        sites: sanitizeSites(value.sites),
-      };
+      return sanitizeVersionTwo(value, true);
     case 2:
-      return sanitizeVersionTwo(value);
+      return sanitizeVersionTwo(value, true);
+    case CURRENT_SCHEMA_VERSION:
+      return sanitizeVersionTwo(value, false);
     default:
       return createDefaultSettings();
   }
@@ -262,7 +277,14 @@ export async function readSettings(): Promise<SettingsData> {
   try {
     const values = await chrome.storage.local.get(STORAGE_KEYS.settings);
     const stored: unknown = values[STORAGE_KEYS.settings];
-    return sanitizeSettings(stored);
+    const settings = sanitizeSettings(stored);
+    if (
+      isRecord(stored) &&
+      (stored.schemaVersion === 1 || stored.schemaVersion === 2)
+    ) {
+      await chrome.storage.local.set({ [STORAGE_KEYS.settings]: settings });
+    }
+    return settings;
   } catch (error) {
     throw storageError("read", error);
   }

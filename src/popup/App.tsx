@@ -1,4 +1,11 @@
-import { ArrowUpRight, Command, Copy, RotateCcw, SunMoon } from "lucide-react";
+import {
+  ArrowUpRight,
+  Command,
+  Copy,
+  Moon,
+  RotateCcw,
+  SunMoon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Plan } from "@shared/entitlement";
 import { usePlan } from "@shared/entitlement/usePlan";
@@ -13,7 +20,6 @@ import {
   type ThemeStatusState,
 } from "@shared/theme-status";
 import { AnalysisPanel } from "./AnalysisPanel";
-import { ModeSelector } from "@shared/ui/ModeSelector";
 import { ProSiteControls } from "@shared/ui/ProSiteControls";
 import { RangeControl } from "@shared/ui/RangeControl";
 import { Switch } from "@shared/ui/Switch";
@@ -32,6 +38,7 @@ type TabStatus = "loading" | "ready" | "unsupported";
 const THEME_STATUS_LABELS: Record<ThemeStatusState, Parameters<typeof t>[0]> = {
   "dark-active": "themeStatusDark",
   "light-active": "themeStatusLight",
+  "already-dark": "alreadyDarkMessage",
   disabled: "themeStatusDisabled",
   analyzing: "themeStatusAnalyzing",
   unsupported: "themeStatusUnsupported",
@@ -181,16 +188,6 @@ function PopupContent({ plan }: { plan: Plan }) {
     };
   }, [currentSite?.tab.id]);
 
-  async function saveGlobalEnabled(enabled: boolean): Promise<void> {
-    if (!settings) {
-      return;
-    }
-    await saveSettings({
-      ...settings,
-      global: { ...settings.global, enabled },
-    });
-  }
-
   async function updateCurrentSite(
     changes: Partial<SiteSettings>,
   ): Promise<boolean> {
@@ -207,10 +204,11 @@ function PopupContent({ plan }: { plan: Plan }) {
     });
   }
 
-  async function saveMode(mode: SiteSettings["mode"]): Promise<void> {
-    if (mode && (mode !== "sepia" || plan === "pro")) {
-      await updateCurrentSite({ enabled: true, mode });
-    }
+  async function setCurrentSiteDark(enabled: boolean): Promise<void> {
+    await updateCurrentSite({
+      enabled,
+      ...(enabled ? { mode: "dark" } : {}),
+    });
   }
 
   async function resetAdjustments(): Promise<void> {
@@ -226,15 +224,6 @@ function PopupContent({ plan }: { plan: Plan }) {
     } else {
       sites[currentSite.hostname] = siteSettings;
     }
-    await saveSettings({ ...settings, sites });
-  }
-
-  async function resetToGlobalDefault(): Promise<void> {
-    if (!settings || !currentSite) {
-      return;
-    }
-    const sites = { ...settings.sites };
-    delete sites[currentSite.hostname];
     await saveSettings({ ...settings, sites });
   }
 
@@ -294,6 +283,11 @@ function PopupContent({ plan }: { plan: Plan }) {
   const config = resolveSettings(settings, currentSite.hostname, plan);
   const siteSettings = settings.sites[currentSite.hostname] ?? {};
   const controlsDisabled = !settings.global.enabled;
+  const isSiteDark =
+    config.mode === "dark" ||
+    (config.mode === "auto" &&
+      (themeStatus === "dark-active" || themeStatus === "already-dark"));
+  const alreadyDark = themeStatus === "already-dark" && !isSiteDark;
   const proEnabled = plan === "pro";
   const iconUrl =
     currentSite.tab.favIconUrl && !faviconFailed
@@ -312,11 +306,6 @@ function PopupContent({ plan }: { plan: Plan }) {
           />
           <span>{t("extensionName")}</span>
         </div>
-        <Switch
-          checked={settings.global.enabled}
-          label={t("globalEnable")}
-          onChange={(enabled) => void saveGlobalEnabled(enabled)}
-        />
       </header>
 
       <section
@@ -364,64 +353,60 @@ function PopupContent({ plan }: { plan: Plan }) {
         <p aria-live="polite" className="popup-inline-note">
           {controlsDisabled ? t("globalDisabledNotice") : ""}
         </p>
-        <div className="popup-section-heading">
-          <h2>{t("modeLabel")}</h2>
-        </div>
-        <ModeSelector
-          disabled={controlsDisabled}
-          label={t("modeLabel")}
-          onChange={(mode) => void saveMode(mode)}
-          proEnabled={proEnabled}
-          value={config.mode}
-        />
-
-        <div className="popup-adjustments">
-          <RangeControl
-            description={t("brightnessDescription")}
-            disabled={controlsDisabled}
-            formatValue={(value) => t("valuePercent", String(value))}
-            id="site-brightness"
-            label={t("brightness")}
-            maximum={proEnabled ? 150 : 120}
-            minimum={proEnabled ? 30 : 60}
-            onChange={(brightness) =>
-              void updateCurrentSite({ enabled: true, brightness })
-            }
-            value={config.brightness}
+        <div className="popup-primary-toggle">
+          <span aria-hidden="true" className="popup-primary-toggle__icon">
+            <Moon size={18} />
+          </span>
+          <Switch
+            checked={isSiteDark}
+            disabled={controlsDisabled || (alreadyDark && !isSiteDark)}
+            label={t("darkModeOnThisSite")}
+            onChange={(enabled) => void setCurrentSiteDark(enabled)}
           />
-          <RangeControl
-            description={t("contrastDescription")}
-            disabled={controlsDisabled}
-            formatValue={(value) => t("valuePercent", String(value))}
-            id="site-contrast"
-            label={t("contrast")}
-            maximum={proEnabled ? 150 : 130}
-            minimum={proEnabled ? 50 : 80}
-            onChange={(contrast) =>
-              void updateCurrentSite({ enabled: true, contrast })
-            }
-            value={config.contrast}
-          />
+          <span className="popup-primary-toggle__label">
+            {t("darkModeOnThisSite")}
+          </span>
         </div>
-        <div className="popup-actions">
-          <button
-            className="ui-button ui-button--quiet"
-            disabled={controlsDisabled}
-            onClick={() => void resetAdjustments()}
-            type="button"
-          >
-            <RotateCcw aria-hidden="true" size={14} />
-            {t("resetAdjustments")}
-          </button>
-          <button
-            className="ui-button ui-button--quiet"
-            disabled={controlsDisabled}
-            onClick={() => void resetToGlobalDefault()}
-            type="button"
-          >
-            {t("useGlobalDefault")}
-          </button>
-        </div>
+        <details className="popup-fine-tune">
+          <summary>{t("fineTune")}</summary>
+          <div className="popup-adjustments">
+            <RangeControl
+              description={t("brightnessDescription")}
+              disabled={controlsDisabled || !isSiteDark}
+              formatValue={(value) => t("valuePercent", String(value))}
+              id="site-brightness"
+              label={t("brightness")}
+              maximum={proEnabled ? 150 : 120}
+              minimum={proEnabled ? 30 : 60}
+              onChange={(brightness) =>
+                void updateCurrentSite({ enabled: true, brightness })
+              }
+              value={config.brightness}
+            />
+            <RangeControl
+              description={t("contrastDescription")}
+              disabled={controlsDisabled || !isSiteDark}
+              formatValue={(value) => t("valuePercent", String(value))}
+              id="site-contrast"
+              label={t("contrast")}
+              maximum={proEnabled ? 150 : 130}
+              minimum={proEnabled ? 50 : 80}
+              onChange={(contrast) =>
+                void updateCurrentSite({ enabled: true, contrast })
+              }
+              value={config.contrast}
+            />
+            <button
+              className="ui-button ui-button--quiet"
+              disabled={controlsDisabled || !isSiteDark}
+              onClick={() => void resetAdjustments()}
+              type="button"
+            >
+              <RotateCcw aria-hidden="true" size={14} />
+              {t("resetAdjustments")}
+            </button>
+          </div>
+        </details>
       </section>
 
       {!__FREE_RELEASE__ && (

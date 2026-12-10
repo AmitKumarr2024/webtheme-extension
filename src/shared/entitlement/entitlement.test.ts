@@ -38,7 +38,7 @@ describe("feature entitlements", () => {
 
   it("does not apply saved Pro-only settings for a Free plan", () => {
     const settings = sanitizeSettings({
-      schemaVersion: 2,
+      schemaVersion: 3,
       global: { enabled: true, defaultMode: "dark" },
       sites: {
         "example.com": {

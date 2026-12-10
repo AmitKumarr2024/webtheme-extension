@@ -3,6 +3,7 @@ import type { ThemeConfig } from "@shared/types";
 import type { ThemeEngine } from "./types";
 import { generateYouTubeCss, isYouTubeHost } from "../compatibility/youtube";
 import { PageAnalyzer } from "../analysis/page-analyzer";
+import { detectPageIsDark } from "./detection";
 import {
   generateAdaptiveThemeCss,
   generateConservativeThemeCss,
@@ -79,6 +80,7 @@ export class FilterEngine implements ThemeEngine {
   private readonly analysisListeners = new Set<AnalysisListener>();
   private themeApplied = false;
   private applicationError = false;
+  private nativePageIsDark: boolean | undefined;
 
   private readonly onMediaChange = (): void => {
     this.render();
@@ -86,6 +88,7 @@ export class FilterEngine implements ThemeEngine {
 
   private readonly onDomContentLoaded = (): void => {
     this.waitingForDomContentLoaded = false;
+    this.captureNativeDarkState();
     if (
       this.config &&
       this.config.mode !== "off" &&
@@ -114,6 +117,7 @@ export class FilterEngine implements ThemeEngine {
 
   apply(config: ThemeConfig): void {
     this.config = config;
+    this.captureNativeDarkState();
     this.configureMediaListener();
     if (
       config.mode !== "off" &&
@@ -165,7 +169,10 @@ export class FilterEngine implements ThemeEngine {
       return "analyzing";
     }
     if (this.config.mode === "off") {
-      return "disabled";
+      return detectPageIsDark(this.document) ? "already-dark" : "disabled";
+    }
+    if (this.isDarkAppearanceRequested() && this.nativePageIsDark) {
+      return "already-dark";
     }
     if (this.applicationError) {
       return "error";
@@ -249,6 +256,18 @@ export class FilterEngine implements ThemeEngine {
       return;
     }
 
+    if (this.isDarkAppearanceRequested()) {
+      this.captureNativeDarkState();
+      if (this.nativePageIsDark) {
+        this.removeDomContentLoadedListener();
+        this.analyzer.setRolesActive(false);
+        this.removeStyle();
+        this.themeApplied = false;
+        this.publishAnalysis();
+        return;
+      }
+    }
+
     if (isYouTubeHost(this.view.location.hostname)) {
       this.removeDomContentLoadedListener();
       this.analyzer.setRolesActive(false);
@@ -315,6 +334,22 @@ export class FilterEngine implements ThemeEngine {
       analysis.confidence >= 38 &&
       analysis.categoryCounts["main-background"] > 0 &&
       textCount > 0
+    );
+  }
+
+  private captureNativeDarkState(): void {
+    if (
+      this.nativePageIsDark === undefined &&
+      (this.document.body || this.document.readyState !== "loading")
+    ) {
+      this.nativePageIsDark = detectPageIsDark(this.document);
+    }
+  }
+
+  private isDarkAppearanceRequested(): boolean {
+    return (
+      this.config?.mode === "dark" ||
+      (this.config?.mode === "auto" && (this.mediaQuery?.matches ?? false))
     );
   }
 

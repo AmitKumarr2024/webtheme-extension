@@ -861,22 +861,77 @@ a:focus-visible {
 .mini-popup__modes button {
   display: flex;
   min-height: 44px;
-  flex: 1;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 5px;
+  width: 100%;
+  padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgb(255 255 255 / 3%);
   color: #aaa4b8;
   cursor: pointer;
-  font-size: 8px;
+  font-size: 9px;
+  text-align: left;
 }
 
 .mini-popup__modes button.is-active {
   border-color: rgb(167 139 250 / 38%);
   background: rgb(139 92 246 / 15%);
   color: #e2d7ff;
+}
+
+.mini-popup__toggle i {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  flex: 0 0 auto;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 99px;
+  background: #383247;
+}
+
+.mini-popup__toggle i::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d3ccdf;
+  content: "";
+  transition: transform 160ms ease;
+}
+
+.mini-popup__toggle.is-active i {
+  border-color: rgb(167 139 250 / 65%);
+  background: #8b5cf6;
+}
+
+.mini-popup__toggle.is-active i::after {
+  background: white;
+  transform: translateX(13px);
+}
+
+.mini-popup__fine-tune {
+  margin-top: 8px;
+  color: #9c96aa;
+  font-size: 8px;
+}
+
+.mini-popup__fine-tune summary {
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.mini-popup__fine-tune .mini-popup__slider {
+  margin-top: 2px;
+}
+
+.preview-toolbar__state {
+  color: #d3ccdf;
+  font-size: 10px;
+  font-weight: 600;
 }
 
 .mini-popup__slider-head {

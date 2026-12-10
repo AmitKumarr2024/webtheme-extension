@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { t } from "@shared/i18n";
 import { resolveSettings } from "@shared/storage";
 import { CURRENT_SCHEMA_VERSION } from "@shared/constants";
-import { ModeSelector } from "@shared/ui/ModeSelector";
+import { Switch } from "@shared/ui/Switch";
 import type { GlobalSettings, SiteSettings } from "@shared/types";
 import type { Plan } from "@shared/entitlement";
 
@@ -11,7 +11,7 @@ interface SavedSitesProps {
   global: GlobalSettings;
   plan: Plan;
   sites: Record<string, SiteSettings>;
-  onModeChange: (hostname: string, mode: SiteSettings["mode"]) => void;
+  onEnabledChange: (hostname: string, enabled: boolean) => void;
   onRemove: (hostname: string) => void;
   onRequestCssAccess?: (hostname: string) => void;
   onClear: () => Promise<boolean>;
@@ -21,7 +21,7 @@ export function SavedSites({
   global,
   plan,
   sites,
-  onModeChange,
+  onEnabledChange,
   onRemove,
   onRequestCssAccess,
   onClear,
@@ -84,12 +84,11 @@ export function SavedSites({
                 <span className="site-row__hostname" title={hostname}>
                   {hostname}
                 </span>
-                <ModeSelector
+                <Switch
+                  checked={config.mode === "dark"}
                   disabled={!global.enabled}
-                  label={t("siteModeFor", hostname)}
-                  onChange={(mode) => onModeChange(hostname, mode)}
-                  proEnabled={plan === "pro"}
-                  value={config.mode}
+                  label={t("darkModeForSite", hostname)}
+                  onChange={(enabled) => onEnabledChange(hostname, enabled)}
                 />
                 {plan === "pro" &&
                   onRequestCssAccess &&

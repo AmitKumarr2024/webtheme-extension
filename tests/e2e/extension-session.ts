@@ -85,7 +85,7 @@ export function makeSettings(
   site: SettingsData["sites"][string] = {},
 ): SettingsData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     global: { enabled: true, defaultMode: "off" },
     sites: { [hostname]: { enabled: true, mode, ...site } },
   };
@@ -93,8 +93,8 @@ export function makeSettings(
 
 export function emptySettings(): SettingsData {
   return {
-    schemaVersion: 2,
-    global: { enabled: true, defaultMode: "auto" },
+    schemaVersion: 3,
+    global: { enabled: true, defaultMode: "off" },
     sites: {},
   };
 }

@@ -1,7 +1,7 @@
 # Webpage Bulb
 
-Dark and light appearance modes with per-site settings. Analysis and preferences
-stay private and local.
+Dark mode on or off per site, with optional global system-theme following.
+Analysis and preferences stay private and local.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ before launch.
 1. Open `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Select **Load unpacked** and choose this project's `dist/` folder.
-4. Open the **Webpage Bulb** popup from the toolbar to change the current site's mode.
+4. Open the **Webpage Bulb** popup and switch **Dark mode on this site** on or off.
 5. Right-click the **Webpage Bulb** icon and choose **Options** to manage global and
    saved-site preferences.
 
@@ -75,7 +75,10 @@ double-inverting nested frames. Iframes are not themed in this phase.
 
 ## Theme analysis, behavior, and limitations
 
-Settings are stored locally in a versioned `chrome.storage.local` schema. The
+Settings are stored locally in a versioned `chrome.storage.local` schema. New
+installs default to Off, so no page is changed until a site is opted in. Schema
+v1/v2 settings migrate the previous implicit global Auto default to Off while
+retaining explicit per-site settings and saved non-Auto global choices. The
 page analyzer classifies visible DOM elements using semantic roles, context,
 computed colors, and other visual signals, then generates a local theme map.
 The scanner does not collect page text or transmit page content. The generic
@@ -130,9 +133,9 @@ validation.
 
 ## Internal Pro-capable build (not for the first Store submission)
 
-The internal Pro-capable channel retains sepia/warmth, five theme presets,
-best-effort custom colors, per-site custom CSS, wider brightness/contrast
-ranges, and the local license demo for development. It is built with
+The internal Pro-capable channel retains light mode for dark sites,
+sepia/warmth, five theme presets, best-effort custom colors, per-site custom
+CSS, wider brightness/contrast ranges, and the local license demo for development. It is built with
 `npm run build:pro`; it is not the first Store release. This is not a secure
 license system: client-side gating can be bypassed, and real enforcement would
 require server-side license validation.

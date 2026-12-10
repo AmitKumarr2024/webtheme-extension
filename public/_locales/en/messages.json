@@ -3,7 +3,7 @@
     "message": "Webpage Bulb"
   },
   "extensionDescription": {
-    "message": "Dark mode, light mode and custom themes for any website. Per-site settings, private and local."
+    "message": "Turn dark mode on or off for each site. Your settings stay private and local."
   },
   "toggleCommandDescription": {
     "message": "Toggle dark mode for this site"
@@ -18,10 +18,10 @@
     "message": "Enable appearance customization"
   },
   "globalEnableDescription": {
-    "message": "Apply your global default across sites unless a site is disabled."
+    "message": "Master switch for all site appearance changes."
   },
   "globalDisabledNotice": {
-    "message": "Global appearance is off. Turn it on to edit this site’s active controls."
+    "message": "Appearance changes are paused globally. Turn them on in All settings."
   },
   "currentSite": {
     "message": "Current site"
@@ -249,6 +249,35 @@
   "themeControls": {
     "message": "Site appearance controls"
   },
+  "darkModeOnThisSite": {
+    "message": "Dark mode on this site"
+  },
+  "darkModeForSite": {
+    "message": "Dark mode on $1",
+    "placeholders": {
+      "hostname": {
+        "content": "$1"
+      }
+    }
+  },
+  "fineTune": {
+    "message": "Fine-tune"
+  },
+  "alreadyDarkMessage": {
+    "message": "This site is already dark"
+  },
+  "followSystemTheme": {
+    "message": "Follow system theme"
+  },
+  "followSystemThemeDescription": {
+    "message": "Use your device’s color preference as the global default."
+  },
+  "themeMode": {
+    "message": "Theme mode"
+  },
+  "followSystemThemeControlledGlobally": {
+    "message": "Follow System Theme is controlled globally in All settings."
+  },
   "themeStatusDark": {
     "message": "Dark Mode Active"
   },
@@ -431,10 +460,10 @@
     "message": "Upgrade"
   },
   "proBenefit": {
-    "message": "Unlock sepia, presets, wider controls, custom colors and site CSS."
+    "message": "Curated themes, custom colors, reading tone, site CSS and extended controls."
   },
   "proFeatures": {
-    "message": "Personalize this site"
+    "message": "Themes"
   },
   "proPanelDescription": {
     "message": "Build a look that feels right on every site."
@@ -521,7 +550,7 @@
     "message": "Pro"
   },
   "freePlanSummary": {
-    "message": "Thoughtful appearance controls for every site."
+    "message": "Dark mode on or off, saved for each site."
   },
   "proPlanSummary": {
     "message": "Your local Pro features are enabled on this device."
@@ -596,6 +625,6 @@
     "message": "Save CSS"
   },
   "webpageBulbDescription": {
-    "message": "Dark mode, light mode and custom themes for any website. Per-site settings, private and local."
+    "message": "Turn dark mode on or off for each site. Your settings stay private and local."
   }
 }

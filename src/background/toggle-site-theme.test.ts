@@ -32,7 +32,10 @@ describe("toggleSiteTheme", () => {
     });
 
     await toggleSiteTheme(undefined);
-    expect(mock.getSettings().sites["example.com"]?.mode).toBe("off");
+    expect(mock.getSettings().sites["example.com"]).toMatchObject({
+      enabled: false,
+      mode: "dark",
+    });
 
     const protectedPageMock = installChromeMock({
       url: "chrome://extensions/",

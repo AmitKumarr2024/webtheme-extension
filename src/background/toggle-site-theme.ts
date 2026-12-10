@@ -28,12 +28,16 @@ export async function toggleSiteTheme(
   }
 
   const settings = await readSettings();
-  const plan = __FREE_RELEASE__ ? "free" : (await readLicenseState()).plan;
-  const current = resolveSettings(settings, pageUrl.hostname, plan);
+  const current = resolveSettings(
+    settings,
+    pageUrl.hostname,
+    __FREE_RELEASE__ ? "free" : (await readLicenseState()).plan,
+  );
+  const enabled = current.mode !== "dark";
   settings.sites[pageUrl.hostname] = {
     ...settings.sites[pageUrl.hostname],
-    enabled: true,
-    mode: current.mode === "dark" ? "off" : "dark",
+    enabled,
+    ...(enabled ? { mode: "dark" } : {}),
   };
   await writeSettings(settings);
 }

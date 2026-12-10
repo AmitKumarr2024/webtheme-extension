@@ -232,8 +232,57 @@ test.describe("Webpage Bulb extension", () => {
       .toContain("color-scheme: light");
   });
 
-  test("applies classified colors without filtering the document", async () => {
+  test("leaves a new site untouched, then fully restores it when dark mode is turned off", async () => {
+    const page = await openFixture("/light");
+    const original = await page.locator("#probe").evaluate((element) => ({
+      color: getComputedStyle(element).color,
+      background: getComputedStyle(document.body).backgroundColor,
+      filter: getComputedStyle(document.documentElement).filter,
+    }));
+
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
+    await expect(page.locator("[data-webpage-bulb-shadow-style]")).toHaveCount(
+      0,
+    );
+    expect(original.filter).toBe("none");
+
+    await writeExtensionState(context, makeSettings(fixtureHost, "dark"));
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
+
+    const site = makeSettings(fixtureHost, "dark");
+    site.sites[fixtureHost] = { enabled: false, mode: "dark" };
+    await writeExtensionState(context, site);
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
+    await expect(page.locator("[data-webpage-bulb-shadow-style]")).toHaveCount(
+      0,
+    );
+    await expect
+      .poll(() =>
+        page.locator("#probe").evaluate((element) => ({
+          color: getComputedStyle(element).color,
+          background: getComputedStyle(document.body).backgroundColor,
+          filter: getComputedStyle(document.documentElement).filter,
+        })),
+      )
+      .toEqual(original);
+  });
+
+  test("does not apply a theme to an already-dark site", async () => {
     const page = await openFixture("/dark", makeSettings(fixtureHost, "dark"));
+
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
+    await expect(page.locator("#probe")).toHaveCSS(
+      "color",
+      "rgb(232, 232, 236)",
+    );
+    await expect(page.locator("#probe")).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)",
+    );
+  });
+
+  test("applies classified colors without filtering the document", async () => {
+    const page = await openFixture("/light", makeSettings(fixtureHost, "dark"));
     const style = page.locator("#uwac-filter-theme");
     await expect(style).toHaveCount(1);
     await expect(style).not.toContainText("filter:");
@@ -320,7 +369,7 @@ test.describe("Webpage Bulb extension", () => {
     await page.route(/^https:\/\/youtube\.com\//, (route) =>
       route.fulfill({
         contentType: "text/html; charset=utf-8",
-        body: youtubeFixture,
+        body: youtubeFixture.replace("<html dark>", "<html>"),
       }),
     );
     await page.goto("https://youtube.com/");
@@ -487,7 +536,7 @@ test.describe("Webpage Bulb extension", () => {
       .poll(() =>
         page.evaluate(() => document.documentElement.hasAttribute("dark")),
       )
-      .toBe(true);
+      .toBe(false);
     await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
     await page.evaluate(() => document.documentElement.removeAttribute("dark"));
     await expect
@@ -518,14 +567,14 @@ test.describe("Webpage Bulb extension", () => {
     const page = await context.newPage();
     openedPages.push(page);
     await page.route(/^https:\/\/youtube\.com\//, (route) => {
-      const isNativeLight = new URL(route.request().url()).searchParams.has(
-        "native-light",
+      const isNativeDark = new URL(route.request().url()).searchParams.has(
+        "native-dark",
       );
       return route.fulfill({
         contentType: "text/html; charset=utf-8",
-        body: isNativeLight
-          ? youtubeFixture.replace("<html dark>", "<html>")
-          : youtubeFixture,
+        body: isNativeDark
+          ? youtubeFixture
+          : youtubeFixture.replace("<html dark>", "<html>"),
       });
     });
     await page.setViewportSize({ width: 360, height: 800 });
@@ -547,6 +596,14 @@ test.describe("Webpage Bulb extension", () => {
       }));
       expect(widths.document).toBeLessThanOrEqual(widths.viewport);
     }
+
+    await page.goto("https://youtube.com/?native-dark");
+    await expect(page.locator("#uwac-filter-theme")).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.hasAttribute("dark")),
+      )
+      .toBe(true);
 
     await page.goto("https://youtube.com/?native-light");
     await expect(page.locator("#uwac-filter-theme")).toHaveCount(1);
@@ -686,7 +743,7 @@ test.describe("Webpage Bulb extension", () => {
       mimeType: "application/json",
       buffer: Buffer.from(
         JSON.stringify({
-          schemaVersion: 2,
+          schemaVersion: 3,
           global: { enabled: true, defaultMode: "dark" },
           sites: {
             "imported.example": { enabled: true, mode: "light" },
@@ -710,7 +767,7 @@ test.describe("Webpage Bulb extension", () => {
     await page.getByRole("button", { name: "Reset settings" }).click();
     await expect(page.getByText("No site overrides yet")).toBeVisible();
     await expect(readExtensionSettings(context)).resolves.toMatchObject({
-      global: { enabled: true, defaultMode: "auto" },
+      global: { enabled: true, defaultMode: "off" },
       sites: {},
     });
   });

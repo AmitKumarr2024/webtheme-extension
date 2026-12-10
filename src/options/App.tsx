@@ -4,14 +4,13 @@ import { usePlan } from "@shared/entitlement/usePlan";
 import type { Plan } from "@shared/entitlement";
 import { t } from "@shared/i18n";
 import { createDefaultSettings } from "@shared/storage";
-import { ModeSelector } from "@shared/ui/ModeSelector";
 import { Switch } from "@shared/ui/Switch";
 import { useSettings } from "@shared/ui/useSettings";
 import { requestSiteStyleAccess } from "@shared/site-permissions";
 import { ImportExportPanel } from "./components/ImportExportPanel";
 import { PlanCard } from "./components/PlanCard";
 import { SavedSites } from "./components/SavedSites";
-import type { AppearanceMode, SettingsData } from "@shared/types";
+import type { SettingsData } from "@shared/types";
 
 export default function App() {
   if (__FREE_RELEASE__) {
@@ -36,11 +35,14 @@ function OptionsContent({ plan }: { plan: Plan }) {
     return saved;
   }
 
-  async function setGlobalMode(mode: AppearanceMode): Promise<void> {
+  async function setFollowSystemTheme(enabled: boolean): Promise<void> {
     if (settings) {
       await commit({
         ...settings,
-        global: { ...settings.global, defaultMode: mode },
+        global: {
+          ...settings.global,
+          defaultMode: enabled ? "auto" : "off",
+        },
       });
     }
   }
@@ -54,20 +56,29 @@ function OptionsContent({ plan }: { plan: Plan }) {
     }
   }
 
-  async function setSiteMode(
+  async function setSiteEnabled(
     hostname: string,
-    mode: AppearanceMode | undefined,
+    enabled: boolean,
   ): Promise<void> {
     if (!settings) {
       return;
     }
     const current = settings.sites[hostname] ?? {};
     const sites = { ...settings.sites };
-    if (mode === undefined) {
-      delete sites[hostname];
-    } else {
-      sites[hostname] = { ...current, enabled: true, mode };
+    sites[hostname] = {
+      ...current,
+      enabled,
+      ...(enabled ? { mode: "dark" } : {}),
+    };
+    await commit({ ...settings, sites });
+  }
+
+  async function removeSite(hostname: string): Promise<void> {
+    if (!settings) {
+      return;
     }
+    const sites = { ...settings.sites };
+    delete sites[hostname];
     await commit({ ...settings, sites });
   }
 
@@ -118,11 +129,6 @@ function OptionsContent({ plan }: { plan: Plan }) {
   }
 
   const version = chrome.runtime.getManifest().version;
-  const globalMode =
-    plan === "free" && settings.global.defaultMode === "sepia"
-      ? "auto"
-      : settings.global.defaultMode;
-
   return (
     <main className="options-page">
       <header className="options-header">
@@ -170,12 +176,14 @@ function OptionsContent({ plan }: { plan: Plan }) {
           {t("globalEnableDescription")}
         </span>
         <div className="options-global-mode">
-          <h3>{t("globalDefaultMode")}</h3>
-          <ModeSelector
-            label={t("globalDefaultMode")}
-            onChange={(mode) => void setGlobalMode(mode)}
-            proEnabled={plan === "pro"}
-            value={globalMode}
+          <div>
+            <h3>{t("followSystemTheme")}</h3>
+            <p>{t("followSystemThemeDescription")}</p>
+          </div>
+          <Switch
+            checked={settings.global.defaultMode === "auto"}
+            label={t("followSystemTheme")}
+            onChange={(enabled) => void setFollowSystemTheme(enabled)}
           />
         </div>
       </section>
@@ -185,8 +193,10 @@ function OptionsContent({ plan }: { plan: Plan }) {
       <SavedSites
         global={settings.global}
         onClear={clearSiteSettings}
-        onModeChange={(hostname, mode) => void setSiteMode(hostname, mode)}
-        onRemove={(hostname) => void setSiteMode(hostname, undefined)}
+        onEnabledChange={(hostname, enabled) =>
+          void setSiteEnabled(hostname, enabled)
+        }
+        onRemove={(hostname) => void removeSite(hostname)}
         onRequestCssAccess={
           __FREE_RELEASE__
             ? undefined

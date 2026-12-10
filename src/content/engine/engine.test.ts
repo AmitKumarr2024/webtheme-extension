@@ -63,6 +63,22 @@ describe("FilterEngine", () => {
     expect(engine.getApplicationStatus()).toBe("analyzing");
   });
 
+  it("does not apply dark styling to a page that is already dark", () => {
+    document.documentElement.style.backgroundColor = "rgb(16, 17, 20)";
+    document.body.style.backgroundColor = "rgba(0, 0, 0, 0)";
+    const engine = new FilterEngine(document, window);
+
+    engine.apply(config("dark"));
+
+    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    expect(engine.getApplicationStatus()).toBe("already-dark");
+
+    engine.update(config("off"));
+    expect(document.getElementById("uwac-filter-theme")).toBeNull();
+    expect(engine.getApplicationStatus()).toBe("already-dark");
+    engine.remove();
+  });
+
   it("reports light and disabled only after the matching render state", () => {
     const engine = new FilterEngine(document, window);
     engine.apply(config("light"));
@@ -115,7 +131,7 @@ describe("FilterEngine", () => {
       value: "loading",
     });
     document.documentElement.style.backgroundColor = "";
-    document.body.style.backgroundColor = "rgb(0, 0, 0)";
+    document.body.style.backgroundColor = "rgb(255, 255, 255)";
 
     const engine = new FilterEngine(document, window);
     engine.apply(config("dark"));
@@ -148,7 +164,7 @@ describe("FilterEngine", () => {
       value: "loading",
     });
     document.documentElement.style.backgroundColor = "";
-    document.body.style.backgroundColor = "rgb(0, 0, 0)";
+    document.body.style.backgroundColor = "rgb(255, 255, 255)";
 
     const engine = new FilterEngine(document, window);
     engine.apply(config("auto"));
@@ -195,6 +211,9 @@ describe("FilterEngine", () => {
     expect(engine.getApplicationStatus()).toBe("dark-active");
 
     engine.update(config("dark"));
+    expect(removeEventListener).toHaveBeenCalled();
+    engine.update(config("off"));
+    expect(document.getElementById("uwac-filter-theme")).toBeNull();
     expect(removeEventListener).toHaveBeenCalled();
     engine.remove();
   });

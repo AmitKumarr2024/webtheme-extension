@@ -3,21 +3,27 @@
 ## Product details
 
 - **Name:** Webpage Bulb
-- **Short description (95 characters):** Dark mode, light mode and custom themes for any website. Per-site settings, private and local.
+- **Short description:** Dark mode on or off per site, with private, local settings.
 - **Suggested category:** Productivity
 - **Language:** English
 - **Single purpose:** Let users customize the visual appearance of websites and save appearance preferences per site.
 
 ## Detailed description
 
-Webpage Bulb lets you choose Dark, Light, Auto, or Off appearance modes for
-websites and keep preferences for individual sites. You can also adjust
-brightness and contrast.
+Webpage Bulb leaves websites unchanged until you turn on dark mode for that
+site. The popup has one per-site dark-mode switch, and your choice is saved for
+that hostname. Turn it off to remove the extension’s styling and restore the
+site’s own colors. Brightness and contrast controls are available under the
+collapsed Fine-tune section. An optional Follow system theme setting is
+available globally on the options page.
 
-The extension applies CSS filters to the current page; it does not rewrite a
-website's own theme. Some pages, embedded content, canvases, or complex layouts
-may not display as expected. Browser-protected pages and PDF viewer pages are
-not supported.
+Pages already detected as dark are left alone. A keyboard shortcut can toggle
+dark mode for the current site.
+
+The extension analyzes and themes page elements locally; it does not rewrite a
+website’s own theme or apply a whole-page inversion filter. Some pages,
+embedded content, canvases, or complex layouts may not display as expected.
+Browser-protected pages and PDF viewer pages are not supported.
 
 Settings stay in Chrome's local extension storage. The extension does not
 collect analytics, make network requests, or send browsing or settings data to a
@@ -28,6 +34,11 @@ The free release requests storage for local preferences, active-tab access for
 the popup's current-site display, and commands for its keyboard shortcut. It
 does not request the scripting permission or optional site access for custom
 CSS.
+
+Theme presets, custom colors, sepia reading tone, per-site custom CSS, light
+mode for dark sites, and extended adjustment ranges are planned Pro features.
+They are not included in the free-only extension package. Pro is coming soon;
+there are no payment links or active checkout.
 
 ## Listing assets
 

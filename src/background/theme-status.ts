@@ -77,6 +77,7 @@ const BADGES: Record<ThemeStatusState, BadgeAppearance> = {
   "dark-active": { text: "ON", color: "#16803c" },
   "light-active": { text: "ON", color: "#2563eb" },
   disabled: { text: "OFF", color: "#6b7280" },
+  "already-dark": { text: "ON", color: "#16803c" },
   analyzing: { text: "...", color: "#b7791f" },
   unsupported: { text: "—", color: "#6b7280" },
   error: { text: "!", color: "#b42318" },

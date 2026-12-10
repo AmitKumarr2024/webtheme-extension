@@ -8,6 +8,7 @@ export const THEME_STATUS_STATES = [
   "dark-active",
   "light-active",
   "disabled",
+  "already-dark",
   "analyzing",
   "unsupported",
   "error",

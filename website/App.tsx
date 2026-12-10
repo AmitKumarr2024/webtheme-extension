@@ -50,32 +50,24 @@ const highlights = [
   {
     icon: SlidersHorizontal,
     title: "Your settings, remembered",
-    detail: "Choose an appearance for each site.",
+    detail: "Dark mode stays on only where you choose.",
   },
 ];
 
 const features = [
   {
     icon: Moon,
-    title: "Dark Mode",
+    title: "Dark Mode, Per Site",
     description:
-      "Give supported pages a calmer dark appearance with a carefully tuned filter.",
+      "Nothing changes until you turn dark mode on for that site. Switch it off any time.",
     label: "Included",
     className: "feature-card--wide",
   },
   {
-    icon: Sun,
-    title: "Force Light Mode",
-    description:
-      "Bring a light appearance to dark pages when the page-color heuristic detects one.",
-    label: "Included",
-    className: "",
-  },
-  {
     icon: Monitor,
-    title: "Automatic Theme",
+    title: "Follow System Theme",
     description:
-      "Follow your device's light or dark preference and update as it changes.",
+      "An optional global setting follows your device’s color preference.",
     label: "Included",
     className: "",
   },
@@ -89,9 +81,9 @@ const features = [
   },
   {
     icon: Palette,
-    title: "Custom Themes",
+    title: "Themes & Colors",
     description:
-      "The Pro-capable build includes five presets and best-effort color overrides.",
+      "Choose from curated themes or create a palette with custom colors.",
     label: "Planned Pro",
     className: "",
   },
@@ -99,22 +91,22 @@ const features = [
     icon: BookOpen,
     title: "Reading Mode",
     description:
-      "A warm sepia tone and adjustable warmth are implemented in the Pro-capable build.",
+      "Set a warm sepia tone and adjust warmth for comfortable reading.",
     label: "Planned Pro",
     className: "",
   },
   {
     icon: Globe2,
-    title: "Per-Website Settings",
-    description: "Save a different mode and adjustments for each hostname.",
+    title: "Private, Local Settings",
+    description: "Your site choices stay in Chrome storage on your device.",
     label: "Included",
     className: "",
   },
   {
     icon: Sparkles,
-    title: "Website Customization",
+    title: "Custom CSS & More",
     description:
-      "The Pro-capable build supports custom CSS and color overrides, subject to site styling.",
+      "Add site-specific CSS and unlock extended brightness and contrast ranges.",
     label: "Planned Pro",
     className: "feature-card--wide",
   },
@@ -125,11 +117,11 @@ const plans = [
     name: "Free",
     price: formatPrice(PRICING.free.amount),
     period: PRICING.free.period,
-    description: "A thoughtful set of everyday appearance controls.",
+    description: "One clear control for the sites you want to darken.",
     features: [
-      "Dark, Light, Auto and Off",
-      "Per-website preferences",
-      "Brightness and contrast",
+      "Dark mode on/off per site",
+      "Brightness and contrast fine-tuning",
+      "Optional follow-system default",
       "Private, local settings",
     ],
     action: extensionCtaLabel,
@@ -140,7 +132,7 @@ const plans = [
     name: "Pro Monthly",
     price: formatPrice(PRICING.proMonthly.amount),
     period: PRICING.proMonthly.period,
-    description: "More control, billed monthly when checkout launches.",
+    description: "More ways to personalize, planned for a future release.",
     features: [
       "Everything in Free",
       "Five theme presets",
@@ -156,7 +148,7 @@ const plans = [
     name: "Pro Yearly",
     price: formatPrice(PRICING.proYearly.amount),
     period: PRICING.proYearly.period,
-    description: "The planned best-value way to personalize the web.",
+    description: "A future bundle of advanced themes and controls.",
     features: [
       "Everything in Free",
       "Five theme presets",
@@ -179,17 +171,17 @@ const questions = [
   {
     question: "Can I switch between Dark and Light Mode?",
     answer:
-      "Yes. Choose Dark, Light, Auto or Off for a site. Auto follows your operating system's light/dark preference. The filter approach can have visual side effects on some pages.",
+      "Free focuses on turning dark mode on or off for each site. Follow System Theme is an optional global setting. Advanced themes, including light mode, are planned for Pro.",
   },
   {
     question: "Does it remember my website preferences?",
     answer:
-      "Yes. Per-site and global appearance settings are saved in Chrome extension storage on your device and applied on later visits.",
+      "Yes. Your dark-mode choice is saved for each site and applied on later visits.",
   },
   {
     question: "What is included in Pro?",
     answer:
-      "The Pro-capable code includes five presets, custom colors, per-site custom CSS, sepia warmth and extended brightness/contrast ranges. Pro checkout is not available yet, so these controls are not part of the current free release.",
+      "Themes and presets, custom colors, warm reading tone, site CSS and extended controls are planned for Pro. Checkout is not available yet, so please do not send payment.",
   },
   {
     question: "Can I cancel my subscription?",
@@ -291,38 +283,10 @@ function BrowserPreview() {
         </div>
 
         <div className="preview-toolbar">
-          <span className="preview-toolbar__label">TRY THE THEME</span>
-          <div aria-label="Preview theme" className="theme-toggle">
-            <button
-              aria-label="Preview light mode"
-              aria-pressed={theme === "light"}
-              className={theme === "light" ? "is-active" : ""}
-              onClick={() => setTheme("light")}
-              type="button"
-            >
-              <Sun aria-hidden="true" size={13} />
-              Light
-            </button>
-            <button
-              aria-label={`Switch preview to ${theme === "light" ? "dark" : "light"} mode`}
-              aria-pressed={theme === "dark"}
-              className="theme-toggle__switch"
-              onClick={toggleTheme}
-              type="button"
-            >
-              <span />
-            </button>
-            <button
-              aria-label="Preview dark mode"
-              aria-pressed={theme === "dark"}
-              className={theme === "dark" ? "is-active" : ""}
-              onClick={() => setTheme("dark")}
-              type="button"
-            >
-              <Moon aria-hidden="true" size={13} />
-              Dark
-            </button>
-          </div>
+          <span className="preview-toolbar__label">CURRENT SITE PREVIEW</span>
+          <span className="preview-toolbar__state">
+            {theme === "dark" ? "Dark mode on" : "Original site colors"}
+          </span>
         </div>
       </div>
 
@@ -348,40 +312,35 @@ function BrowserPreview() {
         </div>
         <div className="mini-popup__modes">
           <button
-            aria-pressed={theme === "light"}
-            className={theme === "light" ? "is-active" : ""}
-            onClick={() => setTheme("light")}
-            type="button"
-          >
-            <Sun size={13} />
-            Light
-          </button>
-          <button
             aria-pressed={theme === "dark"}
-            className={theme === "dark" ? "is-active" : ""}
-            onClick={() => setTheme("dark")}
+            aria-label="Dark mode on this site"
+            className={`mini-popup__toggle${theme === "dark" ? " is-active" : ""}`}
+            onClick={toggleTheme}
             type="button"
           >
-            <Moon size={13} />
-            Dark
+            <span>Dark mode on this site</span>
+            <i aria-hidden="true" />
           </button>
         </div>
-        <div className="mini-popup__slider">
-          <div className="mini-popup__slider-head">
-            <label htmlFor="preview-brightness">Brightness</label>
-            <output htmlFor="preview-brightness">{brightness}%</output>
+        <details className="mini-popup__fine-tune">
+          <summary>Fine-tune</summary>
+          <div className="mini-popup__slider">
+            <div className="mini-popup__slider-head">
+              <label htmlFor="preview-brightness">Brightness</label>
+              <output htmlFor="preview-brightness">{brightness}%</output>
+            </div>
+            <input
+              id="preview-brightness"
+              max="120"
+              min="60"
+              onChange={(event) =>
+                setBrightness(Number(event.currentTarget.value))
+              }
+              type="range"
+              value={brightness}
+            />
           </div>
-          <input
-            id="preview-brightness"
-            max="120"
-            min="60"
-            onChange={(event) =>
-              setBrightness(Number(event.currentTarget.value))
-            }
-            type="range"
-            value={brightness}
-          />
-        </div>
+        </details>
         <div aria-live="polite" className="mini-popup__state">
           Previewing {theme} mode at {brightness}% brightness
         </div>
@@ -518,8 +477,8 @@ export default function App() {
               Your <span className="gradient-text">Perfect Theme.</span>
             </h1>
             <p className="hero__description">
-              Take control of how you browse. Transform websites with Dark Mode,
-              Light Mode and personalized appearance controls.
+              Give each website a calmer look, only when you want it. Turn dark
+              mode on or off for the current site.
             </p>
             <div className="hero__actions">
               <a
@@ -537,7 +496,7 @@ export default function App() {
               </a>
             </div>
             <p className="hero__fineprint">
-              No account. No tracking. Just a more personal web.
+              No account. No tracking. Your choice per site.
             </p>
           </div>
           <BrowserPreview />
@@ -636,8 +595,8 @@ export default function App() {
             )}
           </div>
           <p className="features-note">
-            “Planned Pro” items are implemented in the internal Pro-capable
-            build; checkout and Pro activation are not available yet.
+            Themes, colors, reading tone and custom CSS are planned Pro
+            features. Checkout and Pro activation are not available yet.
           </p>
           <p className="features-note">
             Some pages—especially iframes, canvas content, and complex
@@ -689,7 +648,7 @@ export default function App() {
                   </span>
                 </div>
                 <h3>Open Your Favourite Website</h3>
-                <p>Your saved preference applies automatically on web pages.</p>
+                <p>Nothing changes until you turn dark mode on for a site.</p>
               </article>
               <article className="step-card">
                 <span className="step-number">03</span>
@@ -702,10 +661,8 @@ export default function App() {
                     <Moon size={20} />
                   </span>
                 </div>
-                <h3>Choose Your Perfect Theme</h3>
-                <p>
-                  Pick a mode, fine-tune it, and keep it just for that site.
-                </p>
+                <h3>Turn Dark Mode On</h3>
+                <p>One toggle saves your choice for the current website.</p>
               </article>
             </div>
           </div>
@@ -723,7 +680,7 @@ export default function App() {
             </p>
             <h2 id="pricing-title">Simple Pricing. Better Browsing.</h2>
             <p className="section-heading__sub">
-              Start free. Upgrade when you want more control.
+              Dark mode is free. Advanced themes are planned for later.
             </p>
           </div>
           <div className="pricing-notice" role="note">
@@ -858,10 +815,7 @@ export default function App() {
           <div className="footer-main">
             <div className="footer-brand">
               <Logo />
-              <p>
-                Dark, Light and Auto appearance controls for a more personal
-                web.
-              </p>
+              <p>Turn dark mode on or off for each site, on your terms.</p>
               <span className="footer-local">
                 <ShieldCheck aria-hidden="true" size={14} />
                 Private. Local. Yours.

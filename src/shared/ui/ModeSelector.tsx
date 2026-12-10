@@ -19,6 +19,7 @@ interface ModeSelectorProps {
   value: AppearanceMode;
   label: string;
   proEnabled?: boolean;
+  includeAuto?: boolean;
   disabled?: boolean;
   onChange: (mode: AppearanceMode) => void;
 }
@@ -27,10 +28,13 @@ export function ModeSelector({
   value,
   label,
   proEnabled = false,
+  includeAuto = true,
   disabled = false,
   onChange,
 }: ModeSelectorProps) {
-  const modes = __FREE_RELEASE__ ? freeModes : proModes;
+  const modes = (__FREE_RELEASE__ ? freeModes : proModes).filter(
+    (mode) => includeAuto || mode.value !== "auto",
+  );
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedIndex = modes.findIndex((mode) => mode.value === value);
   const indicatorIndex = Math.max(0, selectedIndex);

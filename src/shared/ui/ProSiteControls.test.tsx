@@ -53,6 +53,7 @@ describe("Pro site controls", () => {
       false,
     );
     expect(screen.queryByRole("button", { name: "Upgrade" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Auto" })).toBeNull();
   });
 
   it("requests exact-site access before saving a Pro style", async () => {
